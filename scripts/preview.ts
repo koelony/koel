@@ -4,6 +4,8 @@
  *
  *   preview/popup-states.html     every popup state (preview/src/grid.tsx)
  *   preview/whatsapp-widget.html  the WhatsApp widget's design options (preview/src/whatsapp.ts)
+ *   preview/retest.html           the shipped widget in every state and the toolbar icons
+ *                                 (preview/src/retest.ts)
  *
  *   bun run preview
  */
@@ -18,6 +20,7 @@ const tmp = join(root, "node_modules/.koel-preview");
 export const PAGES: Record<string, [string, string]> = {
   "popup-states.html": ["grid.tsx", "popup-states.html"],
   "whatsapp-widget.html": ["whatsapp.ts", "whatsapp-widget.html"],
+  "retest.html": ["retest.ts", "retest.html"],
 };
 
 for (const [page, [entry, shellFile]] of Object.entries(PAGES)) {
