@@ -3,9 +3,10 @@
  *
  * - The action sits on the duration's line, at the waveform's right end, in the duration's size and
  *   grey: 轉文字 → 轉緊文字… → 收埋 (hide) or 再試 (retry). Nothing moves until there is text.
- * - The transcript (or the error) goes below the whole audio row, at the bubble's width. Its top
- *   margin clears the duration, which WhatsApp hangs below the row, and its last line keeps room
- *   for the timestamp, as WhatsApp's text messages do. A small copy button ends the text.
+ * - The transcript (or the error) goes below the whole audio row, at the bubble's width. Its top margin clears the duration, which WhatsApp hangs below the
+ *   row. The bubble grows to hold it, and the timestamp stays where WhatsApp put it, on the
+ *   duration's line (it is positioned against the bottom of a box the transcript grows, so it is
+ *   pinned back while the transcript shows). A small copy button ends the text.
  * - Fonts come from WhatsApp; colours are read from the bubble itself (its text and its timestamp),
  *   so light, dark, incoming and outgoing all match without knowing WhatsApp's palette.
  *
@@ -63,7 +64,6 @@ function sample(el: HTMLElement, p: Placement): void {
   set("--koel-text", css(p.anchor.parentElement ?? p.anchor).color);
   const grey = p.meta ?? p.duration;
   if (grey) set("--koel-meta", css(grey).color);
-  if (p.meta) set("--koel-meta-w", `${Math.ceil(p.meta.getBoundingClientRect().width) + 12}px`);
   if (p.duration) {
     set("--koel-meta-size", css(p.duration).fontSize);
     set("--koel-meta-lh", css(p.duration).lineHeight);
@@ -71,6 +71,20 @@ function sample(el: HTMLElement, p: Placement): void {
       p.duration.getBoundingClientRect().bottom - p.anchor.getBoundingClientRect().bottom;
     set("--koel-clear", `${Math.max(0, Math.ceil(hang)) + 6}px`);
   }
+}
+
+/** The timestamp's own positioned box: the nearest absolutely placed element around it. */
+function positionedBox(meta: HTMLElement | null): HTMLElement | null {
+  for (let el: HTMLElement | null = meta; el && el !== document.body; el = el.parentElement)
+    if (getComputedStyle(el).position === "absolute") return el;
+  return null;
+}
+
+/** Undo every timestamp Koel has pinned (when Koel is turned off). */
+const unpinAll = new Set<() => void>();
+export function restoreWhatsApp(): void {
+  for (const undo of unpinAll) undo();
+  unpinAll.clear();
 }
 
 type Phase = "idle" | "working" | "shown" | "hidden" | "failed";
@@ -146,6 +160,39 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
   // Where the transcript goes: after the action when the action has its own line.
   const textAfter = () => (onLine ? p.anchor : action.el);
 
+  // ---------- Keep the timestamp where WhatsApp put it ----------
+  // WhatsApp places the timestamp against the bottom of a box that also holds the audio row, so the
+  // transcript, growing that box, would push the time down. Record where it sits relative to the
+  // audio row while no transcript shows, and while one does, move it back by the difference.
+  const metaBox = positionedBox(p.meta);
+  const original = { top: metaBox?.style.top ?? "", bottom: metaBox?.style.bottom ?? "" };
+  let home: number | null = null;
+  const textShows = () => text.el.isConnected && !text.el.hidden;
+  const offsetFromRow = (el: Element) =>
+    el.getBoundingClientRect().top - p.anchor.getBoundingClientRect().top;
+  const unpin = () => {
+    if (!metaBox) return;
+    metaBox.style.top = original.top;
+    metaBox.style.bottom = original.bottom;
+  };
+  const pin = () => {
+    if (!metaBox) return;
+    unpin();
+    if (!textShows()) {
+      home = offsetFromRow(metaBox);
+      unpinAll.delete(unpin);
+      return;
+    }
+    if (home === null) return;
+    const drift = offsetFromRow(metaBox) - home;
+    if (Math.abs(drift) < 0.5) return;
+    const cs = getComputedStyle(metaBox);
+    const scale = metaBox.getBoundingClientRect().height / (metaBox.offsetHeight || 1) || 1;
+    if (cs.bottom !== "auto") metaBox.style.bottom = `${parseFloat(cs.bottom) + drift / scale}px`;
+    else metaBox.style.top = `${parseFloat(cs.top) - drift / scale}px`;
+    unpinAll.add(unpin);
+  };
+
   const bubble = p.anchor.parentElement ?? p.anchor;
   let queued = false;
   new ResizeObserver(() => {
@@ -153,6 +200,7 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
+      pin();
       place();
     });
   }).observe(bubble);
@@ -209,13 +257,11 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
         para.className = "error";
         para.append(chromeT(error ?? "errFailed"));
       }
-      const spacer = document.createElement("span");
-      spacer.className = "spacer";
-      para.append(spacer);
     } else if (text.el.isConnected) {
       text.el.hidden = true;
     }
-    // The label's width changed; so may the room on the line.
+    // The transcript moved the timestamp, and the label's width changed the room on the line.
+    pin();
     place();
   };
 

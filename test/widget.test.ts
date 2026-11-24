@@ -63,8 +63,8 @@ test("transcribe, hide and show again without a second run", async () => {
   expect(host?.tagName.toLowerCase()).toBe("koel-transcribe");
   const para = host?.shadowRoot?.querySelector("p.text");
   expect(para?.textContent).toBe("收到，我哋七點喺門口等。");
-  // Room for the timestamp after the text, and a copy button.
-  expect(para?.querySelector(".spacer")).not.toBeNull();
+  // No trailing room for the timestamp any more (it stays on the duration's line), and a copy button.
+  expect(para?.querySelector(".spacer")).toBeNull();
   expect(para?.querySelector("button.copy")?.getAttribute("aria-label")).toBe("複製");
   expect(btn()?.textContent).toBe("收埋");
 

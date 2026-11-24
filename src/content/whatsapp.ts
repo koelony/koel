@@ -15,7 +15,7 @@ import { floatToPcm16Base64 } from "../shared/pcm";
 import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
 import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
 import { findVoiceMessages, playButtonIn, SELECTORS } from "./whatsapp-dom";
-import { HOST_TAG, mountWidget } from "./widget";
+import { HOST_TAG, mountWidget, restoreWhatsApp } from "./widget";
 
 // ---------------- audio from the main world ----------------
 
@@ -79,6 +79,7 @@ function decorate(scope: ParentNode): void {
 }
 
 function undecorate(): void {
+  restoreWhatsApp();
   for (const el of document.querySelectorAll(HOST_TAG)) el.remove();
 }
 

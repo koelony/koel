@@ -3,7 +3,7 @@
  * - the action ("轉文字", "轉緊文字…", "收埋", "再試") on the duration's line, in the duration's
  *   own size and grey;
  * - the transcript (or the error) below the whole audio row, at the bubble's width, in WhatsApp's
- *   message text, with room left for the timestamp on its last line.
+ *   message text.
  * Fonts are inherited from WhatsApp; colours are read from the bubble (widget.ts, sample()) into
  * --koel-text and --koel-meta. Nothing here uses Koel's own palette.
  */
@@ -89,13 +89,6 @@ button.action:hover {
 .copy .glyph {
   width: 14px;
   height: 14px;
-}
-/* As WhatsApp's own text messages do: an empty box the width of the timestamp at the end of the
-   last line, so the absolutely placed time never covers text. */
-.spacer {
-  display: inline-block;
-  width: var(--koel-meta-w, 52px);
-  height: 1px;
 }
 .error {
   margin: 0;
