@@ -12,13 +12,14 @@ const root = resolve(import.meta.dir, "..");
 const tmp = join(root, "node_modules/.koel-preview");
 
 await build({
+  configFile: join(root, "vite.config.ts"),
   root,
   publicDir: false,
   logLevel: "warn",
   build: {
     outDir: tmp,
     emptyOutDir: true,
-    target: "chrome120",
+    target: "chrome121",
     assetsInlineLimit: 50_000_000,
     lib: {
       entry: join(root, "preview/src/grid.ts"),

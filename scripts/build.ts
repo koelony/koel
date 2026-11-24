@@ -37,17 +37,20 @@ const PAGES: Record<string, string> = {
   background: join(src, "background.ts"),
 };
 
+/** The repo's vite.config.ts (React, Tailwind) under every build. */
+const configFile = join(root, "vite.config.ts");
+
 function pagesConfig(): InlineConfig {
   return {
+    configFile,
     root: src,
     base: "/",
     publicDir: join(root, "public"),
     logLevel: "warn",
-    worker: { format: "es" },
     build: {
       outDir: out,
       emptyOutDir: false,
-      target: "chrome120",
+      target: "chrome121",
       modulePreload: false,
       sourcemap: watch ? "inline" : false,
       watch: watch ? {} : null,
@@ -65,13 +68,14 @@ function pagesConfig(): InlineConfig {
 
 function contentConfig(entry: string, file: string): InlineConfig {
   return {
+    configFile,
     root: src,
     publicDir: false,
     logLevel: "warn",
     build: {
       outDir: out,
       emptyOutDir: false,
-      target: "chrome120",
+      target: "chrome121",
       sourcemap: watch ? "inline" : false,
       watch: watch ? {} : null,
       lib: { entry: join(src, entry), formats: ["iife"], name: "koel", fileName: () => file },

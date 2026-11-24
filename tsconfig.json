@@ -14,7 +14,8 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["bun", "chrome", "vite/client"]
+    "types": ["bun", "chrome", "vite/client"],
+    "jsx": "react-jsx"
   },
-  "include": ["src", "scripts", "test", "preview/src"]
+  "include": ["src", "scripts", "test", "preview/src", "vite.config.ts"]
 }
