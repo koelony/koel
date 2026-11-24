@@ -91,6 +91,7 @@ export function Model({
             <p className="font-semibold text-ink">{t("modelName")}</p>
             <p
               role="status"
+              data-status={state.status}
               className={`flex items-center gap-2 whitespace-nowrap text-[0.8125rem] ${state.status === "error" ? "text-red-text" : "text-ink-2"}`}
             >
               <span

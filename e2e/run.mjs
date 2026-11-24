@@ -27,7 +27,7 @@ const popupOnly = process.argv.includes("--popup");
 
 /** The model status line, its parts joined by spaces ("Ready 1.17 GB"). */
 const statusOf = (page) =>
-  page.locator(".status").evaluate((el) =>
+  page.locator("[role=status]").evaluate((el) =>
     [...el.childNodes]
       .map((n) => n.textContent.trim())
       .filter(Boolean)
@@ -65,17 +65,19 @@ try {
     popup.on("pageerror", (e) => fail(`popup: ${e.message}`));
     await popup.setViewportSize({ width: 360, height: 760 });
     await popup.goto(`chrome-extension://${id}/popup/index.html`);
-    await popup.locator(".model-row .btn").waitFor();
+    await popup.locator("[data-status]").waitFor();
     // The popup only speaks up about WebGPU when it is missing.
-    const noGpu = await popup.locator(".gpu-missing").count();
+    const noGpu = await popup.locator("[role=alert]").count();
     console.log(`popup: ${await statusOf(popup)}; WebGPU ${noGpu ? "missing" : "available"}`);
     if (popupOnly) break run;
     if (noGpu) fail("no WebGPU here; the rest needs it");
 
     // ---------- download ----------
     const t0 = Date.now();
-    await popup.locator(".btn-solid").click();
-    await popup.locator(".status-ready, .status-error").waitFor({ timeout: 30 * 60_000 });
+    await popup.locator("section:has([data-status]) button").click();
+    await popup
+      .locator('[data-status="ready"], [data-status="error"]')
+      .waitFor({ timeout: 30 * 60_000 });
     console.log(`download: ${await statusOf(popup)} in ${Math.round((Date.now() - t0) / 1000)} s`);
 
     // ---------- transcribe through the runtime ----------
