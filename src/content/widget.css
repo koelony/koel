@@ -1,60 +1,111 @@
-/* The 轉文字 button and the transcript, inside a shadow root (so the chat app's CSS stays out). */
-.koel {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  margin: 4px 0 2px;
-  color: var(--ink-2);
-  font: 400 13px / 1.45 var(--text);
+/*
+ * Koel inside a WhatsApp voice message, in two shadow roots (WhatsApp's CSS stays out, ours in):
+ * - the action ("轉文字", "轉緊文字…", "收埋", "再試") on the duration's line, in the duration's
+ *   own size and grey;
+ * - the transcript (or the error) below the whole audio row, at the bubble's width, in WhatsApp's
+ *   message text, with room left for the timestamp on its last line.
+ * Fonts are inherited from WhatsApp; colours are read from the bubble (widget.ts, sample()) into
+ * --koel-text and --koel-meta. Nothing here uses Koel's own palette.
+ */
+:host {
+  all: initial;
+  color: var(--koel-text, inherit);
+  font: inherit;
 }
-.koel-btn {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 3px 10px 3px 7px;
-  border: 1.5px solid var(--slate);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--slate-deep);
-  font: 700 12px / 1.4 var(--display);
+:host([data-part="action"]) {
+  font-size: var(--koel-meta-size, 11px);
+  line-height: var(--koel-meta-lh, 15px);
+}
+:host([data-part="text"]) {
+  display: block;
+  margin-top: var(--koel-clear, 20px);
+}
+* {
+  box-sizing: border-box;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
-.koel-btn:hover {
-  background: var(--slate);
-  color: var(--on-slate);
-}
-.koel-btn:disabled {
-  cursor: progress;
-  opacity: 0.75;
-}
-.koel-btn:focus-visible {
-  outline: 2px solid var(--slate);
+button:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.koel-mark {
+.glyph {
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- The action, on the duration's line ---------- */
+.action {
   display: inline-flex;
-  width: 14px;
-  height: 14px;
+  gap: 3px;
+  align-items: center;
+  color: var(--koel-meta, inherit);
+  white-space: nowrap;
 }
-.koel-mark svg {
-  width: 100%;
-  height: 100%;
+button.action:hover {
+  color: var(--koel-text, inherit);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
-.koel-text {
-  max-width: 100%;
+.busy::after {
+  display: inline-block;
+  width: 1em;
+  content: "";
+}
+
+/* ---------- The transcript ---------- */
+.text {
   margin: 0;
-  padding-left: 9px;
-  border-left: 2px solid var(--slate);
-  color: var(--ink);
+  color: var(--koel-text, inherit);
+  font-size: 14.2px;
+  line-height: 19px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
 }
-.koel-error {
-  margin: 0;
-  color: var(--red-text);
+.copy {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  place-items: center;
+  color: var(--koel-meta, inherit);
+  vertical-align: -3px;
+  opacity: 0.8;
 }
-/* `hidden` must win over the display values above. */
-.koel [hidden] {
+.copy:hover {
+  color: var(--koel-text, inherit);
+  opacity: 1;
+}
+.copy .glyph {
+  width: 14px;
+  height: 14px;
+}
+/* As WhatsApp's own text messages do: an empty box the width of the timestamp at the end of the
+   last line, so the absolutely placed time never covers text. */
+.spacer {
+  display: inline-block;
+  width: var(--koel-meta-w, 52px);
+  height: 1px;
+}
+.error {
+  margin: 0;
+  color: var(--koel-meta, inherit);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+
+/* The hidden attribute must win over the display values above (hence last, and doubled). */
+:host([hidden]),
+[hidden][hidden] {
   display: none;
 }

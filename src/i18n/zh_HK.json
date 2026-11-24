@@ -46,6 +46,10 @@
 
   "transcribe": { "message": "轉文字" },
   "transcribing": { "message": "轉緊文字…" },
+  "hideTranscript": { "message": "收埋" },
+  "retry": { "message": "再試" },
+  "copy": { "message": "複製" },
+  "copied": { "message": "已複製" },
   "errNoModel": { "message": "請先喺 Koel 彈出視窗下載模型。" },
   "errNoAudio": { "message": "攞唔到段錄音。播一次，再試吓。" },
   "errFailed": { "message": "轉唔到呢段語音。" },

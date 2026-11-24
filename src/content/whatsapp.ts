@@ -15,7 +15,7 @@ import { floatToPcm16Base64 } from "../shared/pcm";
 import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
 import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
 import { findVoiceMessages, playButtonIn, SELECTORS } from "./whatsapp-dom";
-import { createWidget, HOST_TAG } from "./widget";
+import { HOST_TAG, mountWidget } from "./widget";
 
 // ---------------- audio from the main world ----------------
 
@@ -58,26 +58,20 @@ async function transcribeFrom(
 
 // ---------------- the buttons ----------------
 
-const theme = (): "light" | "dark" =>
-  document.body.classList.contains("dark") ||
-  document.documentElement.classList.contains("dark") ||
-  (!document.body.classList.contains("light") && matchMedia("(prefers-color-scheme: dark)").matches)
-    ? "dark"
-    : "light";
-
 let decorated = 0;
 
 function decorate(scope: ParentNode): void {
   const before = decorated;
-  // A message is done while its widget is in it: if WhatsApp re-renders the row and drops the
-  // widget, the next pass adds it again.
-  const done = (message: Element) => message.querySelector(HOST_TAG) !== null;
-  for (const { message, button, player } of findVoiceMessages(scope, done)) {
-    const widget = createWidget(theme, () =>
+  // A message is done while its action is in it: if WhatsApp re-renders the row and drops it,
+  // the next pass adds it again.
+  const done = (message: Element) =>
+    message.querySelector(`${HOST_TAG}[data-part="action"]`) !== null;
+  for (const { message, button, anchor, duration } of findVoiceMessages(scope, done)) {
+    const meta = message.querySelector<HTMLElement>(SELECTORS.meta);
+    mountWidget({ anchor, duration, meta }, () =>
       // WhatsApp may have re-rendered the button (play → pause) since; take the current one.
       transcribeFrom((button.isConnected ? button : playButtonIn(message)) ?? button),
     );
-    player.after(widget);
     decorated++;
   }
   if (decorated > before)

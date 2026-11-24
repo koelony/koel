@@ -1,18 +1,19 @@
 /**
- * The control Koel adds under a voice message: a "轉文字" button, then the transcript (or an error)
- * in its place. It lives in a shadow root, themed with the Koelony tokens, and knows nothing about
- * the chat app: the app's content script tells it how to get the audio.
+ * Koel inside a voice message, in WhatsApp's own look (design option C, chosen 2026-11-24):
  *
- * Plain DOM on purpose, while the popup is React. This script is injected into every WhatsApp Web
- * tab and adds one widget per voice message, so its cost is paid on every page load and multiplied
- * by the length of the chat. React DOM would grow the script from about 7 kB to about 230 kB (the
- * popup's bundle shows the size), parsed in each tab, and each widget would be a React root in its
- * own shadow root. For a button and a paragraph that is not worth it. Revisit if the widget grows
- * real UI (an editor, a history).
+ * - The action sits on the duration's line, at the waveform's right end, in the duration's size and
+ *   grey: 轉文字 → 轉緊文字… → 收埋 (hide) or 再試 (retry). Nothing moves until there is text.
+ * - The transcript (or the error) goes below the whole audio row, at the bubble's width. Its top
+ *   margin clears the duration, which WhatsApp hangs below the row, and its last line keeps room
+ *   for the timestamp, as WhatsApp's text messages do. A small copy button ends the text.
+ * - Fonts come from WhatsApp; colours are read from the bubble itself (its text and its timestamp),
+ *   so light, dark, incoming and outgoing all match without knowing WhatsApp's palette.
+ *
+ * Both parts are <koel-transcribe> hosts with a shadow root. Plain DOM on purpose, while the popup
+ * is React: this script runs in every WhatsApp Web tab with one widget per voice message, and React
+ * DOM would take it from about 7 kB to about 230 kB in each tab for a button and a paragraph.
  */
 
-import markSvg from "../brand/mark.inline.svg?raw";
-import tokensCss from "../brand/tokens.css?inline";
 import { chromeT, type MessageKey } from "../i18n";
 import type { TranscribeResult } from "../shared/messages";
 import widgetCss from "./widget.css?inline";
@@ -26,41 +27,158 @@ const ERRORS: Record<string, MessageKey> = {
   failed: "errFailed",
 };
 
+const GLYPH_TEXT = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h4M11 7h9M4 12h11M18 12h2M4 17h7"/></svg>`;
+const GLYPH_RETRY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg>`;
+const GLYPH_COPY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`;
+const GLYPH_DONE = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
 export type GetText = () => Promise<TranscribeResult | { ok: false; error: "no-audio" }>;
 
-export function createWidget(theme: () => "light" | "dark", getText: GetText): HTMLElement {
-  const host = document.createElement(HOST_TAG);
-  host.style.display = "block";
-  const root = host.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
-  style.textContent = tokensCss + widgetCss;
-  const box = document.createElement("div");
-  box.className = "koel";
-  box.lang = chromeT("htmlLang");
+/** Where the widget goes, from the detector (whatsapp-dom.ts). */
+export type Placement = {
+  /** The whole audio row; the transcript goes right after it. */
+  anchor: Element;
+  /** The duration label; the action goes on its line. Null: the action goes below the row. */
+  duration: HTMLElement | null;
+  /** The message's timestamp, for its colour and width. */
+  meta: HTMLElement | null;
+};
 
+function host(part: "action" | "text"): { el: HTMLElement; root: ShadowRoot } {
+  const el = document.createElement(HOST_TAG);
+  el.dataset.part = part;
+  el.lang = chromeT("htmlLang");
+  const root = el.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = widgetCss;
+  root.append(style);
+  return { el, root };
+}
+
+/** Reads WhatsApp's colours and sizes off the bubble, so the widget matches it. */
+function sample(el: HTMLElement, p: Placement): void {
+  const css = (e: Element) => getComputedStyle(e);
+  const set = (name: string, value: string) => el.style.setProperty(name, value);
+  set("--koel-text", css(p.anchor.parentElement ?? p.anchor).color);
+  const grey = p.meta ?? p.duration;
+  if (grey) set("--koel-meta", css(grey).color);
+  if (p.meta) set("--koel-meta-w", `${Math.ceil(p.meta.getBoundingClientRect().width) + 12}px`);
+  if (p.duration) {
+    set("--koel-meta-size", css(p.duration).fontSize);
+    set("--koel-meta-lh", css(p.duration).lineHeight);
+    const hang =
+      p.duration.getBoundingClientRect().bottom - p.anchor.getBoundingClientRect().bottom;
+    set("--koel-clear", `${Math.max(0, Math.ceil(hang)) + 6}px`);
+  }
+}
+
+type Phase = "idle" | "working" | "shown" | "hidden" | "failed";
+
+/**
+ * Adds Koel to one voice message. Returns the action host, which marks the message as done
+ * (whatsapp.ts adds it again if WhatsApp re-renders it away).
+ */
+export function mountWidget(p: Placement, getText: GetText): HTMLElement {
+  // A stale transcript from before a re-render would sit beside the new one.
+  for (const old of p.anchor.parentElement?.querySelectorAll(`${HOST_TAG}[data-part="text"]`) ?? [])
+    old.remove();
+
+  const action = host("action");
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "koel-btn";
-  const mark = document.createElement("span");
-  mark.className = "koel-mark";
-  mark.setAttribute("aria-hidden", "true");
-  mark.innerHTML = markSvg;
-  const label = document.createElement("span");
-  label.textContent = chromeT("transcribe");
-  btn.append(mark, label);
+  btn.className = "action";
+  const busy = document.createElement("span");
+  busy.className = "action busy";
+  busy.setAttribute("role", "status");
+  action.root.append(btn, busy);
 
-  const out = document.createElement("p");
-  out.setAttribute("aria-live", "polite");
-  out.hidden = true;
+  if (p.duration?.parentElement) {
+    // On the duration's line, at the right; the duration's parent is its positioning box.
+    Object.assign(action.el.style, {
+      position: "absolute",
+      top: `${p.duration.offsetTop}px`,
+      right: "8px",
+      zIndex: "1",
+    });
+    p.duration.parentElement.append(action.el);
+  } else {
+    action.el.style.display = "block";
+    p.anchor.after(action.el);
+  }
 
+  const text = host("text");
+  const para = document.createElement("p");
+  para.setAttribute("aria-live", "polite");
+  text.root.append(para);
+  let transcript = "";
+
+  const render = (phase: Phase, error?: MessageKey) => {
+    sample(action.el, p);
+    btn.hidden = phase === "working";
+    busy.hidden = phase !== "working";
+    busy.textContent = chromeT("transcribing");
+    const label =
+      phase === "shown"
+        ? chromeT("hideTranscript")
+        : phase === "failed"
+          ? chromeT("retry")
+          : chromeT("transcribe");
+    btn.innerHTML = phase === "shown" ? "" : phase === "failed" ? GLYPH_RETRY : GLYPH_TEXT;
+    btn.append(label);
+    btn.setAttribute("aria-expanded", String(phase === "shown"));
+
+    if (phase === "shown" || phase === "failed") {
+      if (!text.el.isConnected) p.anchor.after(text.el);
+      sample(text.el, p);
+      text.el.hidden = false;
+      para.replaceChildren();
+      if (phase === "shown") {
+        para.className = "text";
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "copy";
+        copy.title = chromeT("copy");
+        copy.setAttribute("aria-label", chromeT("copy"));
+        copy.innerHTML = GLYPH_COPY;
+        copy.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(transcript);
+            copy.innerHTML = GLYPH_DONE;
+            copy.title = chromeT("copied");
+            setTimeout(() => {
+              copy.innerHTML = GLYPH_COPY;
+              copy.title = chromeT("copy");
+            }, 1500);
+          } catch {
+            // No clipboard access here: the text is selectable all the same.
+          }
+        });
+        para.append(transcript, copy);
+      } else {
+        para.className = "error";
+        para.append(chromeT(error ?? "errFailed"));
+      }
+      const spacer = document.createElement("span");
+      spacer.className = "spacer";
+      para.append(spacer);
+    } else if (text.el.isConnected) {
+      text.el.hidden = true;
+    }
+  };
+
+  let phase: Phase = "idle";
+  const go = (next: Phase, error?: MessageKey) => {
+    phase = next;
+    render(next, error);
+  };
   btn.addEventListener("click", async (e) => {
-    // Keep the chat app from treating the click as its own (opening the message, etc.).
+    // Keep WhatsApp from treating the click as its own.
     e.stopPropagation();
     e.preventDefault();
-    box.dataset.theme = theme();
-    btn.disabled = true;
-    label.textContent = chromeT("transcribing");
-    out.hidden = true;
+    if (phase === "shown") return go("hidden");
+    if (phase === "hidden" && transcript) return go("shown");
+    go("working");
     let res: Awaited<ReturnType<GetText>>;
     try {
       res = await getText();
@@ -68,20 +186,13 @@ export function createWidget(theme: () => "light" | "dark", getText: GetText): H
       res = { ok: false, error: "failed" };
     }
     if (res.ok && res.text) {
-      out.className = "koel-text";
-      out.textContent = res.text;
-      btn.hidden = true;
+      transcript = res.text;
+      go("shown");
     } else {
-      out.className = "koel-error";
-      out.textContent = chromeT(ERRORS[res.ok ? "failed" : res.error] ?? "errFailed");
-      btn.disabled = false;
-      label.textContent = chromeT("transcribe");
+      go("failed", ERRORS[res.ok ? "failed" : res.error] ?? "errFailed");
     }
-    out.hidden = false;
   });
 
-  box.dataset.theme = theme();
-  box.append(btn, out);
-  root.append(style, box);
-  return host;
+  go("idle");
+  return action.el;
 }

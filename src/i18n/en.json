@@ -46,6 +46,10 @@
 
   "transcribe": { "message": "Transcribe" },
   "transcribing": { "message": "Transcribing…" },
+  "hideTranscript": { "message": "Hide" },
+  "retry": { "message": "Retry" },
+  "copy": { "message": "Copy" },
+  "copied": { "message": "Copied" },
   "errNoModel": { "message": "Download the model in the Koel popup first." },
   "errNoAudio": { "message": "Couldn’t get the audio. Play the message once, then try again." },
   "errFailed": { "message": "Couldn’t transcribe this message." },
