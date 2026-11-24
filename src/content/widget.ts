@@ -3,7 +3,8 @@
  *
  * - The action sits on the duration's line, at the waveform's right end, in the duration's size and
  *   grey: 轉文字 → 轉緊文字… → 收埋 (hide) or 再試 (retry). Nothing moves until there is text.
- * - The transcript (or the error) goes below the whole audio row, at the bubble's width. Its top margin clears the duration, which WhatsApp hangs below the
+ * - The transcript (or the error) goes below the whole audio row, at the bubble's width, with the
+ *   same inset on both sides. Its top margin clears the duration, which WhatsApp hangs below the
  *   row. The bubble grows to hold it, and the timestamp stays where WhatsApp put it, on the
  *   duration's line (it is positioned against the bottom of a box the transcript grows, so it is
  *   pinned back while the transcript shows). A small copy button ends the text.
@@ -71,6 +72,30 @@ function sample(el: HTMLElement, p: Placement): void {
       p.duration.getBoundingClientRect().bottom - p.anchor.getBoundingClientRect().bottom;
     set("--koel-clear", `${Math.max(0, Math.ceil(hang)) + 6}px`);
   }
+}
+
+/** The bubble: the nearest ancestor of the audio row that paints a background. */
+function bubbleOf(anchor: Element): Element {
+  for (let el: Element | null = anchor; el && el !== document.body; el = el.parentElement) {
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg && bg !== "transparent" && !/^rgba\(.*,\s*0\)$/.test(bg)) return el;
+  }
+  return anchor.parentElement ?? anchor;
+}
+
+/**
+ * Gives the transcript the same inset on the right as WhatsApp's content has on the left (the
+ * author name and the player start there), measured from the bubble.
+ */
+function matchInsets(el: HTMLElement, p: Placement): void {
+  const bubbleEl = bubbleOf(p.anchor) as HTMLElement;
+  const bubble = bubbleEl.getBoundingClientRect();
+  const content = (p.anchor.parentElement ?? p.anchor).getBoundingClientRect();
+  // Viewport pixels to the page's own CSS pixels (they differ under CSS zoom).
+  const scale = bubble.width / (bubbleEl.offsetWidth || bubble.width || 1) || 1;
+  const left = (content.left - bubble.left) / scale;
+  const right = (bubble.right - content.right) / scale;
+  el.style.marginRight = `${Math.round((left - right) * 10) / 10}px`;
 }
 
 /** The timestamp's own positioned box: the nearest absolutely placed element around it. */
@@ -228,6 +253,7 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     if (phase === "shown" || phase === "failed") {
       if (text.el.previousElementSibling !== textAfter()) textAfter().after(text.el);
       sample(text.el, p);
+      matchInsets(text.el, p);
       text.el.hidden = false;
       para.replaceChildren();
       if (phase === "shown") {

@@ -3,7 +3,7 @@
  * - the action ("轉文字", "轉緊文字…", "收埋", "再試") on the duration's line, in the duration's
  *   own size and grey;
  * - the transcript (or the error) below the whole audio row, at the bubble's width, in WhatsApp's
- *   message text.
+ *   message text, with equal insets left and right (set from measurements in widget.ts).
  * Fonts are inherited from WhatsApp; colours are read from the bubble (widget.ts, sample()) into
  * --koel-text and --koel-meta. Nothing here uses Koel's own palette.
  */
