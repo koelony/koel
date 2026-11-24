@@ -48,7 +48,7 @@ function pagesConfig(): InlineConfig {
       sourcemap: watch ? "inline" : false,
       watch: watch ? {} : null,
       rollupOptions: {
-        input: PAGES,
+        input: Object.fromEntries(Object.entries(PAGES).filter(([, f]) => existsSync(f))),
         output: {
           // The service worker is named in the manifest, so it keeps a fixed name.
           entryFileNames: (chunk) =>
