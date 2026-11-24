@@ -1,0 +1,12 @@
+# src/brand (generated, do not edit)
+
+Generated from the Koelony brand tokens. Do not edit by hand: it is overwritten.
+
+| File | What |
+|---|---|
+| `tokens.css` | Colour tokens as CSS variables, light and dark (`prefers-color-scheme`, or `data-theme="light" / "dark"` on any element), and the type stacks `--display` and `--text` |
+| `logo-mark.svg`, `logo-mark-mono.svg`, `logo-lockup.svg`, `koel.svg` | The official Koelony artwork |
+| `mark.inline.svg`, `lockup.inline.svg` | The same, themed for inline use: ink is `currentColor`, the eye is `var(--eye)` |
+| `links.json` | Koelony's public links with their labels, in `en` and `zh-hk` |
+
+The extension icons are in `public/icons/`.

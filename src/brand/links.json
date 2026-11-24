@@ -1,0 +1,56 @@
+{
+  "origin": "https://koelony.com",
+  "demo": "https://demo.koelony.com",
+  "en": {
+    "home": {
+      "href": "https://koelony.com/",
+      "label": "koelony.com"
+    },
+    "demo": {
+      "href": "https://demo.koelony.com/en/",
+      "label": "Demo"
+    },
+    "blog": {
+      "href": "https://koelony.com/blog/",
+      "label": "Blog"
+    },
+    "hf": {
+      "href": "https://huggingface.co/koelony",
+      "label": "Hugging Face"
+    },
+    "github": {
+      "href": "https://github.com/koelony",
+      "label": "GitHub"
+    },
+    "linkedin": {
+      "href": "https://www.linkedin.com/company/koelony",
+      "label": "LinkedIn"
+    }
+  },
+  "zh-hk": {
+    "home": {
+      "href": "https://koelony.com/zh-hk/",
+      "label": "koelony.com"
+    },
+    "demo": {
+      "href": "https://demo.koelony.com/",
+      "label": "試用"
+    },
+    "blog": {
+      "href": "https://koelony.com/blog/zh-hk/",
+      "label": "網誌"
+    },
+    "hf": {
+      "href": "https://huggingface.co/koelony",
+      "label": "Hugging Face"
+    },
+    "github": {
+      "href": "https://github.com/koelony",
+      "label": "GitHub"
+    },
+    "linkedin": {
+      "href": "https://www.linkedin.com/company/koelony",
+      "label": "LinkedIn"
+    }
+  }
+}

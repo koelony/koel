@@ -1,0 +1,72 @@
+/* Generated from the Koelony brand tokens. Do not edit by hand: it is overwritten. */
+/* Light by default; dark follows the system unless data-theme pins a theme. */
+:root,
+[data-theme="light"] {
+  --paper: #faf8f4;
+  --surface: #f4f1ea;
+  --surface-2: #eae6dc;
+  --ink: #2a2926;
+  --ink-2: #3d3f44;
+  --soft: #625f59;
+  --mid: #6f6c65;
+  --hair: #d6d0c5;
+  --line: #8c877d;
+  --rule: #e2dcd2;
+  --slate: #3b5b78;
+  --slate-deep: #2b455d;
+  --slate-soft: #e9f0f6;
+  --on-slate: #faf8f4;
+  --logo-ink: #0c0c0c;
+  --btn-red: #d0201a;
+  --btn-red-deep: #b01b16;
+  --btn-red-deeper: #8f1612;
+  --on-red: #fff;
+  --eye: #d0201a;
+  --red-text: #b01f1a;
+  --sky-bird: #6d859c;
+  --display: "Chiron GoRound TC", "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1e1e1d;
+    --surface: #262625;
+    --surface-2: #2e2e2c;
+    --ink: #e6e2da;
+    --ink-2: #c2beb6;
+    --soft: #a19d95;
+    --mid: #938f88;
+    --hair: #3a3936;
+    --line: #77756f;
+    --rule: #2f2f2d;
+    --slate: #93abc1;
+    --slate-deep: #b3c7d9;
+    --slate-soft: #26303a;
+    --on-slate: #1e1e1d;
+    --logo-ink: #f4f1ea;
+    --red-text: #ec6c65;
+    --sky-bird: #93abc1;
+    color-scheme: dark;
+  }
+}
+[data-theme="dark"] {
+  --paper: #1e1e1d;
+  --surface: #262625;
+  --surface-2: #2e2e2c;
+  --ink: #e6e2da;
+  --ink-2: #c2beb6;
+  --soft: #a19d95;
+  --mid: #938f88;
+  --hair: #3a3936;
+  --line: #77756f;
+  --rule: #2f2f2d;
+  --slate: #93abc1;
+  --slate-deep: #b3c7d9;
+  --slate-soft: #26303a;
+  --on-slate: #1e1e1d;
+  --logo-ink: #f4f1ea;
+  --red-text: #ec6c65;
+  --sky-bird: #93abc1;
+  color-scheme: dark;
+}
