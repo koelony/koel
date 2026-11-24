@@ -2,13 +2,16 @@
  * The offscreen document: downloads the model and (src/offscreen/asr) runs it. It lives as long as
  * the browser session, so a download keeps going after the popup closes.
  */
-import type { OffscreenRequest } from "../shared/messages";
+import type { OffscreenRequest, TranscribeResult } from "../shared/messages";
 import { ABSENT, type ModelState } from "../shared/model";
 import { loadModelState, saveModelState } from "../shared/model-state";
+import { pcm16Base64ToFloat } from "../shared/pcm";
+import { type AsrEngine, EngineError, OrtWorkerEngine } from "./asr/engine";
 import { cachedBytes, download, removeModel } from "./download";
 
 let active: AbortController | null = null;
 let running: Promise<void> = Promise.resolve();
+let engine: AsrEngine | null = null;
 
 const report = (s: ModelState) => void saveModelState(s);
 
@@ -49,6 +52,18 @@ async function verify(): Promise<ModelState> {
   return next;
 }
 
+async function transcribe(pcm16: string): Promise<TranscribeResult> {
+  if ((await verify()).status !== "ready") return { ok: false, error: "no-model" };
+  engine ??= new OrtWorkerEngine();
+  try {
+    const r = await engine.transcribe(pcm16Base64ToFloat(pcm16));
+    return { ok: true, ...r };
+  } catch (e) {
+    const code = e instanceof EngineError ? e.code : "failed";
+    return { ok: false, error: code, detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendResponse) => {
   if (msg?.target !== "offscreen") return false;
   const reply = (p: Promise<unknown>) =>
@@ -64,11 +79,16 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendRespon
       return false;
     case "model:delete":
       active?.abort();
+      engine?.dispose();
+      engine = null;
       // Let the download settle first, so it cannot write a part back after the delete.
       reply(running.then(removeModel).then(() => saveModelState(ABSENT)));
       return true;
     case "model:verify":
       reply(verify());
+      return true;
+    case "transcribe":
+      reply(transcribe(msg.pcm16));
       return true;
     default:
       return false;

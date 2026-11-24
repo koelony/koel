@@ -9,6 +9,9 @@
  *   ES modules with shared chunks.
  * - Content scripts: one IIFE each, with no imports, since Chrome injects them as classic scripts.
  *
+ * onnxruntime-web's WebAssembly is emitted by Vite as an asset of the worker, so it ships inside
+ * the extension; nothing is loaded from a CDN (MV3 forbids remote code anyway).
+ *
  * Then src/manifest.json is written with the version from package.json, and the locale files
  * from src/i18n/ are written to _locales/.
  */
@@ -40,6 +43,7 @@ function pagesConfig(): InlineConfig {
     base: "/",
     publicDir: join(root, "public"),
     logLevel: "warn",
+    worker: { format: "es" },
     build: {
       outDir: out,
       emptyOutDir: false,
@@ -97,18 +101,6 @@ export function writeLocales(): void {
   }
 }
 
-/** onnxruntime-web loads its WebAssembly (and the .mjs glue) by name at run time. */
-export function copyOrt(): void {
-  const dist = join(root, "node_modules/onnxruntime-web/dist");
-  if (!existsSync(dist)) return;
-  mkdirSync(join(out, "ort"), { recursive: true });
-  for (const name of [
-    "ort-wasm-simd-threaded.asyncify.mjs",
-    "ort-wasm-simd-threaded.asyncify.wasm",
-  ])
-    if (existsSync(join(dist, name))) cpSync(join(dist, name), join(out, "ort", name));
-}
-
 if (import.meta.main) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -122,6 +114,5 @@ if (import.meta.main) {
   for (const b of builds) await b;
   writeManifest();
   writeLocales();
-  copyOrt();
   console.log(watch ? "built dist/, watching for changes" : "built dist/");
 }
