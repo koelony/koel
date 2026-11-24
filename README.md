@@ -27,7 +27,9 @@ bun run preview    # writes preview/popup-states.html (every popup state; opens 
 `bun run e2e` loads `dist/` into Playwright's Chromium and runs the whole path:
 
 1. The popup renders and finds WebGPU.
-2. The model downloads (1.17 GB, into a temporary profile that is deleted afterwards).
+2. The model downloads from Hugging Face (1.17 GB, into a temporary profile that is deleted
+   afterwards). With `-- --block-hf`, Hugging Face is unreachable and the download must use the
+   fallback.
 3. A FLEURS Cantonese clip transcribes to exactly the PyTorch reference text.
 4. A stand-in `web.whatsapp.com` page gets the 轉文字 button, and clicking it shows the same text.
 
@@ -91,7 +93,7 @@ at once.
 | `storage` | Settings and download state |
 | `unlimitedStorage` | The model is 1.17 GB |
 | `offscreen` | Download and run the model outside the popup, which closes; watch the colour scheme for the toolbar icon (a service worker has no `matchMedia`) |
-| `https://demo.koelony.com/*` | Where the model files are downloaded from |
+| `https://demo.koelony.com/*` | The fallback for the model download. The model comes from Hugging Face ([koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX](https://huggingface.co/koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX), pinned to a commit), which sends CORS headers and needs no permission (`docs/runtime.md`) |
 
 ## Language
 

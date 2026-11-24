@@ -27,7 +27,9 @@ export step and no new model, and the output matches the demo's.
 On 2026-11-24, `bun run e2e` loaded the build into Playwright's Chromium (Chrome for Testing,
 headless) on an Apple M1 Pro:
 
-- **Download:** about 50 s for the full 1.17 GB. The profile then holds 1.22 GB on disk.
+- **Download:** about 50 s for the full 1.17 GB from the demo's host, one part at a time. Since the
+  move to Hugging Face (below): 33 s from Hugging Face, three parts at a time, and 71 s through the
+  fallback when Hugging Face is unreachable. The profile then holds 1.22 GB on disk.
 - **Accuracy:** FLEURS yue_hant_hk test clip 00 (21.1 s) came out identical to the PyTorch
   reference text.
 - **Speed:** 8.0 to 9.3 s from request to text. That includes the first load of the model into
@@ -44,10 +46,11 @@ slow for a chat message. If more users lack WebGPU than expected, the WASM path 
 
 Not from Qwen, and nothing under `onnx-community`. There are three kinds of export:
 
-- **Koelony's own int8 web package of the Cantonese fine-tune.** Koel uses this one. It is served
-  in parts of 24 MiB or less, listed in
-  [`manifest.json`](https://demo.koelony.com/models/yue-0.6b-int8/manifest.json) (variant
-  `int8-web-20261114`). **It is not on Hugging Face yet.**
+- **Koelony's own int8 web package of the Cantonese fine-tune.** Koel uses this one. It comes in
+  parts of 24 MiB or less, listed in `manifest.json` (variant `int8-web-20261114`). It is on
+  Hugging Face as
+  [koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX](https://huggingface.co/koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX),
+  byte for byte the copy the demo serves. See "Where Koel downloads it from" below.
 - **Community exports of the base model,** packaged for onnxruntime-web on WebGPU:
   - [jiangzhuo9357/Qwen3-ASR-0.6B-ONNX](https://huggingface.co/jiangzhuo9357/Qwen3-ASR-0.6B-ONNX)
     comes in q4 and q4f16 and is built for a Chrome extension. It reports RTF 0.08 to 0.10 on an
@@ -98,24 +101,42 @@ yet, so it is not the first choice.
 | Base-model ONNX q4f16 (jiangzhuo layout) | 376 + 345 + 156 MB | about 0.88 GB |
 | Base-model ONNX int8 (uddompang) | 233 + 691 + 156 MB | about 1.08 GB |
 
+## Where Koel downloads it from
+
+`src/offscreen/loader.ts`, set up in `src/shared/model.ts`:
+
+- **Primary:** the Hugging Face repo pinned to a commit,
+  `https://huggingface.co/koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX/resolve/a5373cd…/`. The resolve
+  URLs redirect (302/307) to Hugging Face's CDN on `*.hf.co`.
+- **Fallback:** the demo's copy, `https://demo.koelony.com/models/yue-0.6b-int8/`. If the primary
+  fails after its retries (the manifest or any part), the rest of the run uses the fallback.
+- **Retries:** three parts download at a time. Each request is retried with exponential backoff on
+  408, 429 (honouring `Retry-After`) and 5xx, on network errors and on a cut-off body.
+- **Cache keys:** the Cache API bucket (`koel-model-yue-0.6b-int8`) and keys (the fallback's URLs)
+  are the same as before the move, so a model downloaded earlier is reused without a byte of
+  network.
+- **Permissions:** Hugging Face and its CDN answer with CORS headers for the extension's origin, so
+  they need no host permission. Only the fallback, which sends none, has one
+  (`https://demo.koelony.com/*`). Checked by downloading from an empty profile with no Hugging Face
+  permission.
+- **Tests:** `test/loader.test.ts` covers the primary, both fallbacks, 429 and the cached model.
+  `bun run e2e` downloads from Hugging Face; `bun run e2e -- --block-hf` makes Hugging Face
+  unreachable and must fall back.
+
 ## Open points
 
-1. **Host the web package on Hugging Face.** For example `koelony/Qwen3-ASR-0.6B-Cantonese-HK-ONNX`
-   with the same files and `manifest.json`. Koel would then fetch from `huggingface.co` instead of
-   the demo's origin. `MODEL.base` in `src/shared/model.ts` and `host_permissions` in
-   `src/manifest.json` are the only places that change.
-2. **A smaller download.** About 0.6 to 0.9 GB:
+1. **A smaller download.** About 0.6 to 0.9 GB:
    - store the embeddings as int8 instead of fp16, which saves about 155 MB;
    - quantise the decoder to q4f16 (MatMulNBits, block 32), which saves about 290 MB.
 
    4-bit has only been checked on Mandarin, Japanese and English. Measure CER on the Cantonese test
    sets before switching.
-3. **wllama spike.** Run the GGUF Q4_K_M with mmproj in an extension page. Measure speed and CER
+2. **wllama spike.** Run the GGUF Q4_K_M with mmproj in an extension page. Measure speed and CER
    against the int8 ONNX.
-4. **Live WhatsApp check.** The e2e check proves Koel's own chain on a stand-in page: button,
-   audio capture, decode, transcript. WhatsApp's real markup (the selectors in
-   `src/content/whatsapp.ts`) and the way it plays voice messages still need a pass in a
-   logged-in session.
+3. **WhatsApp's markup.** The widget works on real WhatsApp Web (Sennett, 2026-11-24). Its
+   selectors and layout rules are tested on a copy of a real voice message
+   (`test/fixtures/whatsapp-voice-message.html`); when WhatsApp changes its markup, refresh that
+   fixture.
 
 Sources: the Hugging Face model pages and API listings linked above, the onnxruntime-web,
 transformers.js, llama.cpp and wllama repositories, and Koelony's demo `manifest.json`.
