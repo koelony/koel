@@ -66,7 +66,8 @@ export async function download(
       tick();
       continue;
     }
-    const res = await fetch(url, { signal });
+    // no-store: the Cache API keeps the only copy; the HTTP cache would hold a second 1.17 GB.
+    const res = await fetch(url, { signal, cache: "no-store" });
     if (!res.ok || !res.body) throw new Error(`${p.name}: HTTP ${res.status}`);
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
