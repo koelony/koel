@@ -8,19 +8,27 @@ import { Model } from "./components/Model";
 import type { PopupDeps, WebGpuState } from "./deps";
 
 /**
- * The popup. Each part draws as soon as its own state is in (the WebGPU check can take a moment),
- * and follows changes made elsewhere: another window, or the offscreen document's download.
+ * The popup. It draws once the stored settings and model state are in, the WebGPU line when its
+ * check is done (it can take a moment), and follows changes made elsewhere: another window, or the
+ * offscreen document's download.
  */
 export function Popup({ deps }: { deps: PopupDeps }) {
   const { t } = deps;
   const [settings, setSettings] = useState<Settings | null>(null);
   const [model, setModel] = useState<ModelState>(ABSENT);
+  // First paint waits for the stored state (a few ms), so nothing shows a wrong state and then
+  // animates to the right one (the switches would slide from off to on).
+  const [loaded, setLoaded] = useState(false);
   const [gpu, setGpu] = useState<WebGpuState>({ status: "checking" });
 
   useEffect(() => {
     let live = true;
-    void deps.settings.load().then((s) => live && setSettings(s));
-    void deps.model.load().then((s) => live && setModel(s));
+    void Promise.all([deps.settings.load(), deps.model.load()]).then(([s, m]) => {
+      if (!live) return;
+      setSettings(s);
+      setModel(m);
+      setLoaded(true);
+    });
     void deps.webgpu().then((g) => live && setGpu(g));
     const offSettings = deps.settings.onChange(setSettings);
     const offModel = deps.model.onChange(setModel);
@@ -36,6 +44,7 @@ export function Popup({ deps }: { deps: PopupDeps }) {
     void deps.settings.setApp(id, on);
   };
 
+  if (!loaded) return null;
   return (
     <div
       lang={t("htmlLang")}
