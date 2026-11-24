@@ -25,6 +25,15 @@ const EXPECTED =
   "此群島位於半島以北一百二十公里處，最大的島為喬治王子島，該島是人類定居點拉斯-埃斯特雷亞斯鎮的所在地。";
 const popupOnly = process.argv.includes("--popup");
 
+/** The model status line, its parts joined by spaces ("Ready 1.17 GB"). */
+const statusOf = (page) =>
+  page.locator(".status").evaluate((el) =>
+    [...el.childNodes]
+      .map((n) => n.textContent.trim())
+      .filter(Boolean)
+      .join(" "),
+  );
+
 /** Bytes on disk under a folder: the profile should hold about one copy of the model. */
 const sizeOf = (dir) =>
   readdirSync(dir, { withFileTypes: true }).reduce((a, e) => {
@@ -56,19 +65,18 @@ try {
     popup.on("pageerror", (e) => fail(`popup: ${e.message}`));
     await popup.setViewportSize({ width: 360, height: 760 });
     await popup.goto(`chrome-extension://${id}/popup/index.html`);
-    await popup.locator(".gpu-ok, .gpu-missing").waitFor();
-    const gpu = await popup.locator(".gpu-line").textContent();
-    console.log(`popup: ${await popup.locator(".status").textContent()}; ${gpu}`);
+    await popup.locator(".model-row .btn").waitFor();
+    // The popup only speaks up about WebGPU when it is missing.
+    const noGpu = await popup.locator(".gpu-missing").count();
+    console.log(`popup: ${await statusOf(popup)}; WebGPU ${noGpu ? "missing" : "available"}`);
     if (popupOnly) break run;
-    if (!(await popup.locator(".gpu-ok").count())) fail("no WebGPU here; the rest needs it");
+    if (noGpu) fail("no WebGPU here; the rest needs it");
 
     // ---------- download ----------
     const t0 = Date.now();
     await popup.locator(".btn-solid").click();
     await popup.locator(".status-ready, .status-error").waitFor({ timeout: 30 * 60_000 });
-    console.log(
-      `download: ${await popup.locator(".status").textContent()} in ${Math.round((Date.now() - t0) / 1000)} s`,
-    );
+    console.log(`download: ${await statusOf(popup)} in ${Math.round((Date.now() - t0) / 1000)} s`);
 
     // ---------- transcribe through the runtime ----------
     const wav = Buffer.from(await (await fetch(CLIP)).arrayBuffer()).toString("base64");
