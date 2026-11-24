@@ -1,8 +1,9 @@
 /**
  * WhatsApp Web: a "轉文字" button under every voice message, when WhatsApp is on in the popup.
  *
- * Finding voice messages leans on WhatsApp's markup, which changes without notice; every selector
- * is in SELECTORS below. Getting the audio: the helper in the page's main world (whatsapp-main.ts)
+ * Finding voice messages leans on WhatsApp's markup, which changes without notice; that part is in
+ * whatsapp-dom.ts, tested against a copy of the real markup. Getting the audio: the helper in the
+ * page's main world (whatsapp-main.ts)
  * catches the Blob when the message starts to play, so a click presses the message's own play
  * button, muted, and stops it at once.
  */
@@ -13,23 +14,8 @@ import { send, type TranscribeResult } from "../shared/messages";
 import { floatToPcm16Base64 } from "../shared/pcm";
 import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
 import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
+import { findVoiceMessages, playButtonIn, SELECTORS } from "./whatsapp-dom";
 import { createWidget, HOST_TAG } from "./widget";
-
-const SELECTORS = {
-  /** The play button of a voice message (or audio file); the icon names are not translated. */
-  play: [
-    'span[data-icon="audio-play"]',
-    'span[data-icon="ptt-play"]',
-    'span[data-icon="audio-pause"]',
-    'span[data-icon="ptt-pause"]',
-  ].join(","),
-  /** One message in the conversation. */
-  message: "[data-id]",
-  /** The voice player's progress slider, used to find the player's own box. */
-  slider: '[role="slider"], input[type="range"]',
-};
-
-const DONE = "data-koel";
 
 // ---------------- audio from the main world ----------------
 
@@ -50,10 +36,9 @@ function captureAudio(press: () => void): Promise<CaptureResult> {
 }
 
 async function transcribeFrom(
-  playIcon: Element,
+  button: HTMLElement,
 ): Promise<TranscribeResult | { ok: false; error: "no-audio" }> {
-  const button = playIcon.closest('button, [role="button"]') ?? playIcon;
-  const got = await captureAudio(() => (button as HTMLElement).click());
+  const got = await captureAudio(() => button.click());
   if (got.type !== "audio") {
     warn("whatsapp", "no audio from the main-world helper:", got.reason);
     return { ok: false, error: "no-audio" };
@@ -80,30 +65,18 @@ const theme = (): "light" | "dark" =>
     ? "dark"
     : "light";
 
-/** The voice player's own box: the nearest ancestor of the play icon that also holds the slider. */
-function playerOf(icon: Element, message: Element): Element {
-  let el: Element | null = icon.parentElement;
-  while (el && el !== message) {
-    if (el.querySelector(SELECTORS.slider)) return el;
-    el = el.parentElement;
-  }
-  return icon.parentElement ?? message;
-}
-
 let decorated = 0;
 
 function decorate(scope: ParentNode): void {
   const before = decorated;
-  for (const icon of scope.querySelectorAll(SELECTORS.play)) {
-    const message = icon.closest(SELECTORS.message);
-    if (!message || message.hasAttribute(DONE)) continue;
-    message.setAttribute(DONE, "");
-    const player = playerOf(icon, message);
-    const widget = createWidget(theme, () => {
-      // The icon may have been swapped (play → pause) since; find the current one.
-      const now = message.querySelector(SELECTORS.play) ?? icon;
-      return transcribeFrom(now);
-    });
+  // A message is done while its widget is in it: if WhatsApp re-renders the row and drops the
+  // widget, the next pass adds it again.
+  const done = (message: Element) => message.querySelector(HOST_TAG) !== null;
+  for (const { message, button, player } of findVoiceMessages(scope, done)) {
+    const widget = createWidget(theme, () =>
+      // WhatsApp may have re-rendered the button (play → pause) since; take the current one.
+      transcribeFrom((button.isConnected ? button : playButtonIn(message)) ?? button),
+    );
     player.after(widget);
     decorated++;
   }
@@ -113,7 +86,6 @@ function decorate(scope: ParentNode): void {
 
 function undecorate(): void {
   for (const el of document.querySelectorAll(HOST_TAG)) el.remove();
-  for (const el of document.querySelectorAll(`[${DONE}]`)) el.removeAttribute(DONE);
 }
 
 let observer: MutationObserver | null = null;
