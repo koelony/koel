@@ -50,7 +50,7 @@ WhatsApp tab.
 | Path | What |
 |---|---|
 | `src/manifest.json` | MV3 manifest. The build fills in the version from `package.json` |
-| `src/popup/` | The popup. `view.ts` draws it from its dependencies, so the previews reuse it. `popup.ts` wires it to Chrome |
+| `src/popup/` | The popup, in React and Tailwind. `Popup.tsx` takes its dependencies (`deps.ts`), so the previews render the same components. `main.tsx` wires it to Chrome. `app.css` loads Tailwind and the Koelony theme |
 | `src/background.ts` | Service worker. Creates the offscreen document and forwards every request to it |
 | `src/offscreen/` | Offscreen document: model download into the Cache API (`download.ts`) and the ASR worker (`asr/`) |
 | `src/offscreen/asr/` | onnxruntime-web on WebGPU: encoder, decoder prefill and step. `engine.ts` is the interface |

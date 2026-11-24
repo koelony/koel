@@ -1,5 +1,5 @@
 /**
- * Writes preview/popup-states.html: every popup state (see preview/src/grid.ts) in one file that
+ * Writes preview/popup-states.html: every popup state (see preview/src/grid.tsx) in one file that
  * opens from disk with no server, since the script, the CSS and the fonts are all inlined.
  *
  *   bun run preview
@@ -16,13 +16,15 @@ await build({
   root,
   publicDir: false,
   logLevel: "warn",
+  // Library mode does not set it, and React reads it to pick its production build.
+  define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
     outDir: tmp,
     emptyOutDir: true,
     target: "chrome121",
     assetsInlineLimit: 50_000_000,
     lib: {
-      entry: join(root, "preview/src/grid.ts"),
+      entry: join(root, "preview/src/grid.tsx"),
       formats: ["iife"],
       name: "koelPreview",
       fileName: () => "grid.js",
