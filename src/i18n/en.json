@@ -15,9 +15,6 @@
 
   "sectionModel": { "message": "Speech model" },
   "modelName": { "message": "Qwen3-ASR 0.6B Cantonese (HK)" },
-  "modelFormat": { "message": "int8 ONNX" },
-  "modelStatus": { "message": "Status" },
-  "modelSize": { "message": "Size" },
   "statusAbsent": { "message": "Not downloaded" },
   "statusDownloading": {
     "message": "Downloading $PERCENT$%",
@@ -36,23 +33,16 @@
   "cancelDownload": { "message": "Cancel" },
   "retryDownload": { "message": "Try again" },
   "deleteModel": { "message": "Delete model" },
-  "deleteConfirm": { "message": "Delete the model from this device? You can download it again." },
-  "modelNote": {
-    "message": "Downloads once and stays on this device. Your voice messages never leave your computer."
-  },
-  "webgpuChecking": { "message": "Checking WebGPU" },
-  "webgpuOk": { "message": "WebGPU is available" },
-  "webgpuMissing": { "message": "WebGPU is not available" },
+  "confirmDelete": { "message": "Confirm delete" },
   "webgpuMissingHelp": {
-    "message": "Koel needs WebGPU to run the model. Update Chrome, and check that “Use graphics acceleration when available” is on in Settings, System."
+    "message": "WebGPU isn’t available, so Koel can’t run the model. Update Chrome and turn on graphics acceleration in Settings, System."
   },
 
   "sectionAbout": { "message": "About Koelony" },
   "aboutTagline": { "message": "Speech and language models for Hong Kong Cantonese." },
   "aboutCredit": {
-    "message": "Transcription runs on Koelony’s Qwen3-ASR Cantonese (HK) fine-tune, on your device."
+    "message": "Model: Koelony’s Qwen3-ASR Cantonese (HK) fine-tune"
   },
-  "aboutModelLink": { "message": "The model on Hugging Face" },
 
   "transcribe": { "message": "Transcribe" },
   "transcribing": { "message": "Transcribing…" },

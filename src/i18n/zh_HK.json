@@ -15,9 +15,6 @@
 
   "sectionModel": { "message": "語音模型" },
   "modelName": { "message": "Qwen3-ASR 0.6B 廣東話（香港）" },
-  "modelFormat": { "message": "int8 ONNX" },
-  "modelStatus": { "message": "狀態" },
-  "modelSize": { "message": "大小" },
   "statusAbsent": { "message": "未下載" },
   "statusDownloading": {
     "message": "下載緊 $PERCENT$%",
@@ -36,23 +33,16 @@
   "cancelDownload": { "message": "取消" },
   "retryDownload": { "message": "再試" },
   "deleteModel": { "message": "刪除模型" },
-  "deleteConfirm": { "message": "喺呢部機刪除模型？之後可以再下載。" },
-  "modelNote": {
-    "message": "只需下載一次，之後留喺呢部機。你嘅語音訊息唔會離開你部電腦。"
-  },
-  "webgpuChecking": { "message": "檢查緊 WebGPU" },
-  "webgpuOk": { "message": "WebGPU 用得" },
-  "webgpuMissing": { "message": "用唔到 WebGPU" },
+  "confirmDelete": { "message": "確認刪除" },
   "webgpuMissingHelp": {
-    "message": "Koel 要用 WebGPU 先行到個模型。請更新 Chrome，再去「設定」嘅「系統」，確認「在可用時使用圖像加速功能」已經開咗。"
+    "message": "用唔到 WebGPU，Koel 行唔到個模型。請更新 Chrome，再喺「設定」嘅「系統」開啟圖像加速。"
   },
 
   "sectionAbout": { "message": "關於 Koelony" },
   "aboutTagline": { "message": "香港廣東話語音同語言模型。" },
   "aboutCredit": {
-    "message": "轉文字用嘅係 Koelony 微調嘅 Qwen3-ASR 廣東話（香港）模型，喺你部機度行。"
+    "message": "模型：Koelony 微調嘅 Qwen3-ASR 廣東話（香港）"
   },
-  "aboutModelLink": { "message": "Hugging Face 上面嘅模型" },
 
   "transcribe": { "message": "轉文字" },
   "transcribing": { "message": "轉緊文字…" },

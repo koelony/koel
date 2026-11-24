@@ -67,14 +67,14 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 16px var(--pad) 14px;
+  padding: 12px var(--pad) 10px;
   border-bottom: 1px solid var(--hair);
 }
 .mark {
   display: inline-flex;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   color: var(--logo-ink);
 }
 .mark svg {
@@ -86,6 +86,12 @@
   font: 900 1.25rem / 1.1 var(--display);
   letter-spacing: 0.01em;
 }
+.version {
+  margin-left: 6px;
+  color: var(--mid);
+  font: 400 0.75rem / 1 var(--text);
+  letter-spacing: 0;
+}
 .tagline {
   margin-top: 2px;
   color: var(--soft);
@@ -94,11 +100,11 @@
 
 /* ---------- Sections ---------- */
 .section {
-  padding: 14px var(--pad) 16px;
+  padding: 12px var(--pad);
   border-bottom: 1px solid var(--hair);
 }
 .section h2 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: var(--ink);
   font: 700 0.9375rem / 1.3 var(--display);
 }
@@ -106,7 +112,7 @@
 /* ---------- Chat apps: a row per app, a switch on the right ---------- */
 .apps {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 .app {
   display: flex;
@@ -183,51 +189,55 @@
   background: var(--line);
 }
 
-/* ---------- Model ---------- */
+/* ---------- Model: one row (name, size, status | action), a bar while downloading ---------- */
 .model-body {
   display: grid;
-  gap: 10px;
+  gap: 8px;
+}
+.model-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.model-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .model-name {
   color: var(--ink);
   font-weight: 600;
 }
-.model-meta {
-  display: flex;
-  gap: 14px;
-  color: var(--soft);
-  font-size: 0.8125rem;
-}
-.status,
-.gpu-line {
+.status {
   display: flex;
   gap: 8px;
+  white-space: nowrap;
   align-items: center;
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.status-detail {
+  color: var(--soft);
 }
 .dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--mid);
 }
-.status-downloading .dot,
-.gpu-checking .dot {
+.status-downloading .dot {
   background: var(--slate);
   animation: koel-pulse 1.2s ease-in-out infinite;
 }
-.status-ready .dot,
-.gpu-ok .dot {
+.status-ready .dot {
   background: var(--slate);
 }
-.status-error,
-.gpu-missing .gpu-line {
+.status-error {
   color: var(--red-text);
 }
-.status-error .dot,
-.gpu-missing .dot {
+.status-error .dot {
   background: var(--eye);
 }
 @keyframes koel-pulse {
@@ -235,15 +245,10 @@
     opacity: 0.35;
   }
 }
-
-.progress {
-  display: grid;
-  gap: 4px;
-}
 .bar {
-  height: 6px;
+  height: 4px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-2);
 }
 .bar span {
@@ -252,31 +257,37 @@
   background: var(--slate);
   transition: width 0.3s;
 }
-.progress-text {
-  color: var(--soft);
-  font-size: 0.8125rem;
-}
 .error-text {
   color: var(--soft);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.gpu-missing {
+  padding-left: 9px;
+  border-left: 2px solid var(--eye);
+  color: var(--red-text);
+  font-size: 0.8125rem;
 }
+
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
-  padding: 0.5em 1.15em;
+  flex: none;
+  padding: 0.45em 1em;
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: 700 0.875rem / 1.3 var(--display);
   cursor: pointer;
+}
+.btn:disabled,
+.btn:disabled:hover {
+  border-color: var(--surface-2);
+  background: var(--surface-2);
+  color: var(--mid);
+  cursor: not-allowed;
 }
 .btn-solid {
   border-color: var(--btn-red);
@@ -317,48 +328,23 @@
   color: var(--paper);
 }
 
-.gpu {
-  display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--hair);
-}
-.gpu-line {
-  font-weight: 500;
-}
-.gpu-help {
-  color: var(--ink-2);
-  font-size: 0.8125rem;
-}
-.note {
-  margin-top: 10px;
-  color: var(--soft);
-  font-size: 0.8125rem;
-}
-.model-body .note {
-  margin-top: 0;
-}
-
-/* ---------- About ---------- */
+/* ---------- About: the line, the links in a wrapping row ---------- */
 .about-tagline {
   color: var(--ink-2);
 }
 .links {
-  display: grid;
-  grid-template-columns: repeat(3, max-content);
-  gap: 6px 20px;
-  margin-top: 10px;
-}
-.credit {
-  margin-top: 12px;
-  color: var(--soft);
-  font-size: 0.8125rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
 }
 .foot {
-  padding: 10px var(--pad) 12px;
+  padding: 8px var(--pad) 10px;
   color: var(--mid);
   font-size: 0.75rem;
+}
+.koel-popup .foot a {
+  color: var(--soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

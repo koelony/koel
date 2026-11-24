@@ -78,7 +78,7 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     h(
       "div",
       { class: "head-text" },
-      h("h1", { class: "name" }, t("extName")),
+      h("h1", { class: "name" }, t("extName"), h("span", { class: "version num" }, deps.version)),
       h("p", { class: "tagline" }, t("popupTagline")),
     ),
   );
@@ -133,18 +133,19 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
       switches.get(app.id)?.setAttribute("aria-checked", String(app.wired && s.apps[app.id]));
   };
 
-  // ---------- Model ----------
+  // ---------- Model: name and size, status, one action; WebGPU only when it is missing ----------
   const modelBody = h("div", { class: "model-body" });
-  const gpuRow = h("div", { class: "gpu" });
-  let confirming = false;
   let last: ModelState = { status: "absent" };
+  let gpu: WebGpuState = { status: "checking" };
+  let confirming: number | undefined;
 
-  const drawModel = (state: ModelState) => {
-    last = state;
+  const drawModel = () => {
+    const state = last;
     const total = "total" in state && state.total ? state.total : MODEL.bytes;
+    const pct = state.status === "downloading" ? percent(state.done, state.total) : 0;
     const status =
       state.status === "downloading"
-        ? t("statusDownloading", [String(percent(state.done, state.total))])
+        ? t("statusDownloading", [String(pct)])
         : t(
             state.status === "ready"
               ? "statusReady"
@@ -152,111 +153,88 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
                 ? "statusError"
                 : "statusAbsent",
           );
-    const bar =
-      state.status === "downloading"
-        ? h(
-            "div",
-            { class: "progress" },
-            h(
-              "div",
-              {
-                class: "bar",
-                role: "progressbar",
-                "aria-valuemin": "0",
-                "aria-valuemax": "100",
-                "aria-valuenow": String(percent(state.done, state.total)),
-                "aria-label": status,
-              },
-              h("span", { style: `width:${percent(state.done, state.total)}%` }),
-            ),
-            h(
-              "span",
-              { class: "progress-text num" },
-              t("progressOf", [formatBytes(state.done), formatBytes(state.total)]),
-            ),
-          )
-        : null;
+    const noGpu = gpu.status === "missing";
+    const btn = (label: string, cls: string, onclick: () => void, disabled = false) =>
+      h("button", { type: "button", class: `btn ${cls}`, onclick, disabled }, label);
 
-    const actions = h("div", { class: "actions" });
-    const btn = (label: string, cls: string, onclick: () => void) =>
-      h("button", { type: "button", class: `btn ${cls}`, onclick }, label);
-    if (state.status === "absent") {
-      actions.append(btn(t("downloadModel"), "btn-solid", deps.model.download));
-    } else if (state.status === "error") {
-      actions.append(btn(t("retryDownload"), "btn-solid", deps.model.download));
+    let action: HTMLElement;
+    if (state.status === "absent" || state.status === "error") {
+      action = btn(
+        t(state.status === "error" ? "retryDownload" : "downloadModel"),
+        "btn-solid",
+        deps.model.download,
+        noGpu,
+      );
     } else if (state.status === "downloading") {
-      actions.append(btn(t("cancelDownload"), "btn-line", deps.model.cancel));
-    } else if (confirming) {
-      actions.append(
-        btn(t("deleteModel"), "btn-danger", () => {
-          confirming = false;
-          deps.model.remove();
-        }),
-        btn(t("cancelDownload"), "btn-quiet", () => {
-          confirming = false;
-          drawModel(last);
-        }),
-      );
+      action = btn(t("cancelDownload"), "btn-line", deps.model.cancel);
+    } else if (confirming !== undefined) {
+      // Second click within 4 s deletes; otherwise it goes back to plain "Delete".
+      action = btn(t("confirmDelete"), "btn-danger", () => {
+        clearTimeout(confirming);
+        confirming = undefined;
+        deps.model.remove();
+      });
     } else {
-      actions.append(
-        btn(t("deleteModel"), "btn-quiet", () => {
-          confirming = true;
-          drawModel(last);
-        }),
-      );
+      action = btn(t("deleteModel"), "btn-quiet", () => {
+        confirming = window.setTimeout(() => {
+          confirming = undefined;
+          drawModel();
+        }, 4000);
+        drawModel();
+      });
     }
 
     const parts: Child[] = [
       h(
         "div",
-        { class: "model-id" },
-        h("p", { class: "model-name" }, t("modelName")),
+        { class: "model-row" },
         h(
-          "p",
-          { class: "model-meta" },
-          h("span", {}, t("modelFormat")),
-          h("span", { class: "num" }, formatBytes(total)),
+          "div",
+          { class: "model-text" },
+          h("p", { class: "model-name" }, t("modelName")),
+          h(
+            "p",
+            { class: `status status-${state.status}`, role: "status" },
+            h("span", { class: "dot", "aria-hidden": "true" }),
+            status,
+            h(
+              "span",
+              { class: "status-detail num" },
+              state.status === "downloading"
+                ? t("progressOf", [formatBytes(state.done), formatBytes(state.total)])
+                : formatBytes(total),
+            ),
+          ),
         ),
+        action,
       ),
-      h(
-        "p",
-        { class: `status status-${state.status}`, role: "status" },
-        h("span", { class: "dot", "aria-hidden": "true" }),
-        status,
-      ),
-      bar,
+      state.status === "downloading"
+        ? h(
+            "div",
+            {
+              class: "bar",
+              role: "progressbar",
+              "aria-valuemin": "0",
+              "aria-valuemax": "100",
+              "aria-valuenow": String(pct),
+              "aria-label": status,
+            },
+            h("span", { style: `width:${pct}%` }),
+          )
+        : null,
       state.status === "error" && state.message
         ? h("p", { class: "error-text" }, state.message)
         : null,
-      confirming && state.status === "ready" ? h("p", { class: "note" }, t("deleteConfirm")) : null,
-      actions,
+      noGpu ? h("p", { class: "gpu-missing", role: "alert" }, t("webgpuMissingHelp")) : null,
     ];
     modelBody.replaceChildren(...parts.filter((p): p is Node => p instanceof Node));
   };
 
-  const drawGpu = (g: WebGpuState) => {
-    gpuRow.className = `gpu gpu-${g.status}`;
-    const parts: Child[] = [
-      h(
-        "p",
-        { class: "gpu-line" },
-        h("span", { class: "dot", "aria-hidden": "true" }),
-        t(
-          g.status === "ok"
-            ? "webgpuOk"
-            : g.status === "missing"
-              ? "webgpuMissing"
-              : "webgpuChecking",
-        ),
-      ),
-      g.status === "missing" ? h("p", { class: "gpu-help" }, t("webgpuMissingHelp")) : null,
-    ];
-    gpuRow.replaceChildren(...parts.filter((p): p is Node => p instanceof Node));
-  };
-
-  // ---------- About ----------
-  const L = links[deps.locale];
-  const order = ["home", "demo", "blog", "hf", "github", "linkedin"] as const;
+  // ---------- About: one line, the links, then the credit with the version ----------
+  const L = links[deps.locale] as Record<string, { href: string; label: string }>;
+  const order = ["home", "demo", "blog", "hf", "github", "linkedin", "threads"];
+  const ext = (href: string, ...children: Child[]) =>
+    h("a", { href, target: "_blank", rel: "noopener" }, ...children);
   const about = h(
     "section",
     { class: "section about", "aria-labelledby": id("about") },
@@ -265,16 +243,7 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     h(
       "ul",
       { class: "links" },
-      ...order.map((k) =>
-        h("li", {}, h("a", { href: L[k].href, target: "_blank", rel: "noopener" }, L[k].label)),
-      ),
-    ),
-    h(
-      "p",
-      { class: "credit" },
-      t("aboutCredit"),
-      " ",
-      h("a", { href: MODEL.card, target: "_blank", rel: "noopener" }, t("aboutModelLink")),
+      ...order.filter((k) => L[k]).map((k) => h("li", {}, ext(L[k].href, L[k].label))),
     ),
   );
 
@@ -291,21 +260,27 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
       { class: "section model", "aria-labelledby": id("model") },
       h("h2", { id: id("model") }, t("sectionModel")),
       modelBody,
-      gpuRow,
-      h("p", { class: "note" }, t("modelNote")),
     ),
     about,
-    h("footer", { class: "foot num" }, `Koel ${deps.version}`),
+    h("footer", { class: "foot" }, ext(MODEL.card, t("aboutCredit"))),
   );
 
-  drawModel(last);
-  drawGpu({ status: "checking" });
+  drawModel();
   deps.settings.onChange(drawSettings);
-  deps.model.onChange(drawModel);
+  deps.model.onChange((s) => {
+    last = s;
+    drawModel();
+  });
   // Each part draws as soon as its own state is in; the WebGPU check can take a moment.
   await Promise.all([
     deps.settings.load().then(drawSettings),
-    deps.model.load().then(drawModel),
-    deps.webgpu().then(drawGpu),
+    deps.model.load().then((s) => {
+      last = s;
+      drawModel();
+    }),
+    deps.webgpu().then((g) => {
+      gpu = g;
+      drawModel();
+    }),
   ]);
 }
