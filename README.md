@@ -22,6 +22,18 @@ bun run check      # Biome, typecheck, tests, build
 bun run preview    # writes preview/popup-states.html (every popup state; opens from disk)
 ```
 
+### End-to-end check
+
+`bun run e2e` loads `dist/` into Playwright's Chromium and runs the whole path:
+
+1. The popup renders and finds WebGPU.
+2. The model downloads (1.17 GB, into a temporary profile that is deleted afterwards).
+3. A FLEURS Cantonese clip transcribes to exactly the PyTorch reference text.
+4. A stand-in `web.whatsapp.com` page gets the 轉文字 button, and clicking it shows the same text.
+
+It is not part of CI, because of the download and WebGPU. Run `bunx playwright install chromium`
+once first. `bun run e2e -- --popup` stops after step 1.
+
 ### Load unpacked
 
 1. Run `bun run build`.

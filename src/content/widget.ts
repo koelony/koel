@@ -24,7 +24,7 @@ export type GetText = () => Promise<TranscribeResult | { ok: false; error: "no-a
 export function createWidget(theme: () => "light" | "dark", getText: GetText): HTMLElement {
   const host = document.createElement(HOST_TAG);
   host.style.display = "block";
-  const root = host.attachShadow({ mode: "closed" });
+  const root = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = tokensCss + widgetCss;
   const box = document.createElement("div");
