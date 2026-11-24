@@ -31,7 +31,8 @@ Object.assign(globalThis, {
 
 const SAMPLES = {
   short: "收到，我哋七點喺門口等。",
-  long: "喂，我啱啱落咗車，而家行緊過嚟，大概再十分鐘到。你哋可以先入去攞位，唔使等我。記得幫我叫多杯凍檸茶，少甜走冰，唔該晒！如果客滿就打電話俾我。",
+  // Latin and digits in the mix, to check justification leaves no odd gaps around them.
+  long: "OK，我啱啱落咗車，而家行緊過嚟，大概再10分鐘到。你哋可以先入去攞位，唔使等我。記得幫我叫多杯凍檸茶，少甜走冰，唔該晒！如果客滿就打電話俾我。",
 };
 
 type State = "idle" | "working" | "short" | "long" | "hidden" | "failed";

@@ -45,7 +45,8 @@
   /* WhatsApp bubbles size to their content, up to a maximum. */
   width: fit-content;
   max-width: 360px;
-  padding: 6px 7px 8px 9px;
+  /* Measured on real WhatsApp Web: 6 px on every side of the content. */
+  padding: 6px;
   border-radius: 7.5px;
   background: var(--wa-in);
   box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
