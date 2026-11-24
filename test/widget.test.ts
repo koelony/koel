@@ -1,0 +1,80 @@
+import { beforeEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Window } from "happy-dom";
+import { DICTS } from "../src/i18n";
+
+const REAL = readFileSync(join(import.meta.dir, "fixtures/whatsapp-voice-message.html"), "utf8");
+
+// The widget runs in a page: give it one, and chrome.i18n in Cantonese.
+const win = new Window();
+Object.assign(globalThis, {
+  document: win.document,
+  getComputedStyle: win.getComputedStyle.bind(win),
+  chrome: {
+    i18n: {
+      getMessage: (k: string) =>
+        (DICTS.zh_HK as Record<string, { message: string }>)[k]?.message ?? "",
+    },
+  },
+});
+const { findVoiceMessages } = await import("../src/content/whatsapp-dom");
+const { mountWidget } = await import("../src/content/widget");
+
+beforeEach(() => {
+  win.document.body.innerHTML = REAL;
+});
+
+function mount(getText: () => Promise<unknown>) {
+  const [v] = findVoiceMessages(win.document as unknown as ParentNode, () => false);
+  const meta = v.message.querySelector<HTMLElement>('[data-testid="msg-meta"]');
+  const action = mountWidget({ anchor: v.anchor, duration: v.duration, meta }, getText as never);
+  const btn = () => action.shadowRoot?.querySelector<HTMLButtonElement>("button.action");
+  const textHost = () => v.anchor.nextElementSibling as HTMLElement | null;
+  return { v, action, btn, textHost };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+test("the action sits on the duration's line, and nothing is added below the row yet", () => {
+  const { v, action, btn, textHost } = mount(async () => ({ ok: true, text: "x" }));
+  expect(action.parentElement).toBe(v.duration?.parentElement ?? null);
+  expect(action.style.position).toBe("absolute");
+  expect(btn()?.textContent).toBe("轉文字");
+  expect(textHost()?.tagName.toLowerCase()).not.toBe("koel-transcribe");
+});
+
+test("transcribe, hide and show again without a second run", async () => {
+  let runs = 0;
+  const { btn, textHost } = mount(async () => {
+    runs++;
+    return { ok: true, text: "收到，我哋七點喺門口等。", seconds: 4, backend: "test" };
+  });
+  btn()?.click();
+  await settle();
+  const host = textHost();
+  expect(host?.tagName.toLowerCase()).toBe("koel-transcribe");
+  const para = host?.shadowRoot?.querySelector("p.text");
+  expect(para?.textContent).toBe("收到，我哋七點喺門口等。");
+  // Room for the timestamp after the text, and a copy button.
+  expect(para?.querySelector(".spacer")).not.toBeNull();
+  expect(para?.querySelector("button.copy")?.getAttribute("aria-label")).toBe("複製");
+  expect(btn()?.textContent).toBe("收埋");
+
+  btn()?.click();
+  expect(host?.hidden).toBe(true);
+  expect(btn()?.textContent).toBe("轉文字");
+  btn()?.click();
+  expect(host?.hidden).toBe(false);
+  expect(runs).toBe(1);
+});
+
+test("a failure says why below the row and offers 再試", async () => {
+  const { btn, textHost } = mount(async () => ({ ok: false, error: "no-model" }));
+  btn()?.click();
+  await settle();
+  expect(textHost()?.shadowRoot?.querySelector("p.error")?.textContent).toBe(
+    DICTS.zh_HK.errNoModel.message,
+  );
+  expect(btn()?.textContent).toBe("再試");
+});
