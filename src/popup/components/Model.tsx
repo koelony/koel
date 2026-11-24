@@ -92,14 +92,17 @@ export function Model({
             <p
               role="status"
               data-status={state.status}
-              className={`flex items-center gap-2 whitespace-nowrap text-[0.8125rem] ${state.status === "error" ? "text-red-text" : "text-ink-2"}`}
+              className={`flex flex-wrap items-center gap-x-2 text-[0.8125rem] ${state.status === "error" ? "text-red-text" : "text-ink-2"}`}
             >
-              <span
-                className={`size-[7px] flex-none rounded-full ${DOT[state.status]}`}
-                aria-hidden="true"
-              />
-              {status}
-              <span className="text-soft tabular-nums">
+              {/* Each part stays whole; the size moves under the status rather than under the button. */}
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                <span
+                  className={`size-[7px] flex-none rounded-full ${DOT[state.status]}`}
+                  aria-hidden="true"
+                />
+                {status}
+              </span>
+              <span className="whitespace-nowrap text-soft tabular-nums">
                 {state.status === "downloading"
                   ? t("progressOf", [formatBytes(state.done), formatBytes(state.total)])
                   : formatBytes(total)}
