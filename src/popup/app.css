@@ -7,9 +7,9 @@
 /* Utilities come only from the popup's own files: scanning the whole repo would let a comment
    elsewhere add CSS, and the committed preview would go stale. */
 @import "tailwindcss" source(none);
-@source "./";
 @import "../brand/tokens.css";
 @import "../brand/theme.css";
+@source "./";
 
 /* Chiron GoRound TC (SIL OFL 1.1), cut to Koel's copy by `bun run fonts`. */
 @font-face {
