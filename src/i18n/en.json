@@ -1,0 +1,63 @@
+{
+  "htmlLang": { "message": "en", "description": "The lang attribute of the copy" },
+  "extName": { "message": "Koel" },
+  "extDescription": {
+    "message": "Turns Cantonese voice messages in WhatsApp Web into text, on your own computer."
+  },
+  "popupTagline": { "message": "Cantonese voice messages to text, on your device" },
+
+  "sectionApps": { "message": "Chat apps" },
+  "appWhatsapp": { "message": "WhatsApp Web" },
+  "appWhatsappHint": { "message": "Adds a Transcribe button to each voice message" },
+  "appTelegram": { "message": "Telegram Web" },
+  "appTelegramHint": { "message": "Not wired up yet" },
+  "comingSoon": { "message": "Coming soon" },
+
+  "sectionModel": { "message": "Speech model" },
+  "modelName": { "message": "Qwen3-ASR 0.6B Cantonese (HK)" },
+  "modelFormat": { "message": "int8 ONNX" },
+  "modelStatus": { "message": "Status" },
+  "modelSize": { "message": "Size" },
+  "statusAbsent": { "message": "Not downloaded" },
+  "statusDownloading": {
+    "message": "Downloading $PERCENT$%",
+    "placeholders": { "percent": { "content": "$1", "example": "42" } }
+  },
+  "statusReady": { "message": "Ready" },
+  "statusError": { "message": "Download failed" },
+  "progressOf": {
+    "message": "$DONE$ of $TOTAL$",
+    "placeholders": {
+      "done": { "content": "$1", "example": "490 MB" },
+      "total": { "content": "$2", "example": "1.17 GB" }
+    }
+  },
+  "downloadModel": { "message": "Download 0.6B model" },
+  "cancelDownload": { "message": "Cancel" },
+  "retryDownload": { "message": "Try again" },
+  "deleteModel": { "message": "Delete model" },
+  "deleteConfirm": { "message": "Delete the model from this device? You can download it again." },
+  "modelNote": {
+    "message": "Downloads once and stays on this device. Your voice messages never leave your computer."
+  },
+  "webgpuChecking": { "message": "Checking WebGPU" },
+  "webgpuOk": { "message": "WebGPU is available" },
+  "webgpuMissing": { "message": "WebGPU is not available" },
+  "webgpuMissingHelp": {
+    "message": "Koel needs WebGPU to run the model. Update Chrome, and check that “Use graphics acceleration when available” is on in Settings, System."
+  },
+
+  "sectionAbout": { "message": "About Koelony" },
+  "aboutTagline": { "message": "Speech and language models for Hong Kong Cantonese." },
+  "aboutCredit": {
+    "message": "Transcription runs on Koelony’s Qwen3-ASR Cantonese (HK) fine-tune, on your device."
+  },
+  "aboutModelLink": { "message": "The model on Hugging Face" },
+
+  "transcribe": { "message": "Transcribe" },
+  "transcribing": { "message": "Transcribing…" },
+  "errNoModel": { "message": "Download the model in the Koel popup first." },
+  "errNoAudio": { "message": "Couldn’t get the audio. Play the message once, then try again." },
+  "errFailed": { "message": "Couldn’t transcribe this message." },
+  "errNoWebgpu": { "message": "WebGPU is not available in this browser." }
+}

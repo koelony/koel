@@ -1,0 +1,63 @@
+{
+  "htmlLang": { "message": "zh-Hant-HK", "description": "The lang attribute of the copy" },
+  "extName": { "message": "Koel" },
+  "extDescription": {
+    "message": "喺 WhatsApp Web 將廣東話語音訊息轉做文字，喺你自己部電腦度做。"
+  },
+  "popupTagline": { "message": "廣東話語音訊息轉文字，唔使上載" },
+
+  "sectionApps": { "message": "聊天 app" },
+  "appWhatsapp": { "message": "WhatsApp Web" },
+  "appWhatsappHint": { "message": "喺每段語音訊息旁邊加個「轉文字」掣" },
+  "appTelegram": { "message": "Telegram Web" },
+  "appTelegramHint": { "message": "未接駁好" },
+  "comingSoon": { "message": "即將推出" },
+
+  "sectionModel": { "message": "語音模型" },
+  "modelName": { "message": "Qwen3-ASR 0.6B 廣東話（香港）" },
+  "modelFormat": { "message": "int8 ONNX" },
+  "modelStatus": { "message": "狀態" },
+  "modelSize": { "message": "大小" },
+  "statusAbsent": { "message": "未下載" },
+  "statusDownloading": {
+    "message": "下載緊 $PERCENT$%",
+    "placeholders": { "percent": { "content": "$1", "example": "42" } }
+  },
+  "statusReady": { "message": "準備好" },
+  "statusError": { "message": "下載失敗" },
+  "progressOf": {
+    "message": "$DONE$／$TOTAL$",
+    "placeholders": {
+      "done": { "content": "$1", "example": "490 MB" },
+      "total": { "content": "$2", "example": "1.17 GB" }
+    }
+  },
+  "downloadModel": { "message": "下載 0.6B 模型" },
+  "cancelDownload": { "message": "取消" },
+  "retryDownload": { "message": "再試" },
+  "deleteModel": { "message": "刪除模型" },
+  "deleteConfirm": { "message": "喺呢部機刪除模型？之後可以再下載。" },
+  "modelNote": {
+    "message": "只需下載一次，之後留喺呢部機。你嘅語音訊息唔會離開你部電腦。"
+  },
+  "webgpuChecking": { "message": "檢查緊 WebGPU" },
+  "webgpuOk": { "message": "WebGPU 用得" },
+  "webgpuMissing": { "message": "用唔到 WebGPU" },
+  "webgpuMissingHelp": {
+    "message": "Koel 要用 WebGPU 先行到個模型。請更新 Chrome，再去「設定」嘅「系統」，確認「在可用時使用圖像加速功能」已經開咗。"
+  },
+
+  "sectionAbout": { "message": "關於 Koelony" },
+  "aboutTagline": { "message": "香港廣東話語音同語言模型。" },
+  "aboutCredit": {
+    "message": "轉文字用嘅係 Koelony 微調嘅 Qwen3-ASR 廣東話（香港）模型，喺你部機度行。"
+  },
+  "aboutModelLink": { "message": "Hugging Face 上面嘅模型" },
+
+  "transcribe": { "message": "轉文字" },
+  "transcribing": { "message": "轉緊文字…" },
+  "errNoModel": { "message": "請先喺 Koel 彈出視窗下載模型。" },
+  "errNoAudio": { "message": "攞唔到段錄音。播一次，再試吓。" },
+  "errFailed": { "message": "轉唔到呢段語音。" },
+  "errNoWebgpu": { "message": "呢個瀏覽器用唔到 WebGPU。" }
+}
