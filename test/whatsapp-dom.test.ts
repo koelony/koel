@@ -26,6 +26,26 @@ test("finds exactly the one voice message in the real markup", () => {
   expect(player.querySelector('[role="slider"]')).not.toBeNull();
 });
 
+test("anchors the transcript after the whole audio row, and finds the duration", () => {
+  const [{ message, player, anchor, duration }] = findVoiceMessages(dom(REAL), never);
+  // The audio row holds the player, the speed button and the avatar, and sits beside the time.
+  expect(anchor.contains(player)).toBe(true);
+  expect(anchor.textContent).toContain("1×");
+  expect(anchor.querySelector("img")).not.toBeNull();
+  expect(anchor.querySelector('[data-testid="msg-meta"]')).toBeNull();
+  expect(anchor.parentElement?.querySelector('[data-testid="msg-meta"]')).not.toBeNull();
+  expect(message.contains(anchor)).toBe(true);
+  // The duration label under the waveform, not the time.
+  expect(duration?.textContent).toBe("0:10");
+  expect(duration?.getAttribute("aria-hidden")).toBe("true");
+});
+
+test("without a timestamp the anchor falls back to the player row", () => {
+  const noMeta = REAL.replace('data-testid="msg-meta"', 'data-testid="other"');
+  const [{ player, anchor }] = findVoiceMessages(dom(noMeta), never);
+  expect(anchor).toBe(player);
+});
+
 test("still finds it while playing (pause icon)", () => {
   const playing = REAL.replace(
     "<title>ic-play-arrow-filled</title>",

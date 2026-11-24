@@ -22,6 +22,10 @@ export const SELECTORS = {
   slider: '[role="slider"], input[type="range"]',
   /** Icon <title>s, current markup. The pause name is a guess from the play one: not yet seen. */
   iconTitle: /^ic-(play-arrow|pause)(-filled)?$/,
+  /** The timestamp, inside the message. */
+  meta: '[data-testid="msg-meta"]',
+  /** A duration label: m:ss or h:mm:ss. */
+  durationText: /^\d{1,2}(:\d{2}){1,2}$/,
   /** Icons, older markup. */
   legacyIcon: [
     'span[data-icon="audio-play"]',
@@ -36,8 +40,16 @@ export type VoiceMessage = {
   message: Element;
   /** What to press to play it. */
   button: HTMLElement;
-  /** The row holding the play button and the slider; the widget goes right after it. */
+  /** The row holding the play button and the slider. */
   player: Element;
+  /**
+   * The whole audio row (player, speed button, avatar): the first ancestor of the player whose
+   * parent also holds the timestamp. The transcript goes right after it, at the bubble's width.
+   * Falls back to the player row when the timestamp is not found.
+   */
+  anchor: Element;
+  /** The duration ("0:10"), which WhatsApp hangs under the waveform; the action goes on its line. */
+  duration: HTMLElement | null;
 };
 
 /** The message wrapper around an element, by the newest markup first. */
@@ -70,6 +82,26 @@ function playerOf(button: Element, message: Element): Element | null {
   return null;
 }
 
+/** The audio row: the first ancestor of the player (within the message) whose parent holds the
+ * timestamp. */
+export function anchorOf(player: Element, message: Element): Element {
+  let el: Element = player;
+  while (el.parentElement && el !== message) {
+    if (el.parentElement.querySelector(SELECTORS.meta)) return el === message ? player : el;
+    el = el.parentElement;
+  }
+  return player;
+}
+
+/** The duration label inside the player row: an element whose own text is m:ss, beside the slider. */
+export function durationIn(player: Element): HTMLElement | null {
+  for (const el of player.querySelectorAll<HTMLElement>("div, span")) {
+    if (el.children.length === 0 && SELECTORS.durationText.test(el.textContent?.trim() ?? ""))
+      return el;
+  }
+  return null;
+}
+
 /**
  * Every voice message under `root` for which `done(message)` is false. A message counts only when
  * its play button and its slider share a row, so a video's play button (no slider) and the speed
@@ -93,7 +125,13 @@ export function findVoiceMessages(
     const player = playerOf(button, message);
     if (!player) continue;
     seen.add(message);
-    found.push({ message, button, player });
+    found.push({
+      message,
+      button,
+      player,
+      anchor: anchorOf(player, message),
+      duration: durationIn(player),
+    });
   }
   return found;
 }
