@@ -22,6 +22,19 @@ export step and no new model, and the output matches the demo's.
 - `src/offscreen/asr/engine.ts` is the interface the rest of Koel uses. `StubEngine` fails with a
   plain message; it never returns made-up text.
 
+### Measured in Koel
+
+On 2026-11-24, `bun run e2e` loaded the build into Playwright's Chromium (Chrome for Testing,
+headless) on an Apple M1 Pro:
+
+- **Download:** about 50 s for the full 1.17 GB. The profile then holds 1.22 GB on disk.
+- **Accuracy:** FLEURS yue_hant_hk test clip 00 (21.1 s) came out identical to the PyTorch
+  reference text.
+- **Speed:** 8.0 to 9.3 s from request to text. That includes the first load of the model into
+  WebGPU.
+
+This is one clip on one machine. It is a smoke test, not a benchmark.
+
 Koel needs WebGPU and has no WASM fallback (the demo has one). On the CPU, a 0.6B decoder is too
 slow for a chat message. If more users lack WebGPU than expected, the WASM path is a small change.
 
@@ -99,9 +112,10 @@ yet, so it is not the first choice.
    sets before switching.
 3. **wllama spike.** Run the GGUF Q4_K_M with mmproj in an extension page. Measure speed and CER
    against the int8 ONNX.
-4. **Live WhatsApp check.** The content script's selectors and the audio capture
-   (`src/content/whatsapp*.ts`) are written against WhatsApp Web's known markup. They still need a
-   pass in a logged-in session.
+4. **Live WhatsApp check.** The e2e check proves Koel's own chain on a stand-in page: button,
+   audio capture, decode, transcript. WhatsApp's real markup (the selectors in
+   `src/content/whatsapp.ts`) and the way it plays voice messages still need a pass in a
+   logged-in session.
 
 Sources: the Hugging Face model pages and API listings linked above, the onnxruntime-web,
 transformers.js, llama.cpp and wllama repositories, and Koelony's demo `manifest.json`.
