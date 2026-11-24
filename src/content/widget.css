@@ -68,6 +68,11 @@ button.action:hover {
   color: var(--koel-text, inherit);
   font-size: 14.2px;
   line-height: 19px;
+  /* Cantonese wraps between any two characters, so a full line can stop up to one glyph short of
+     the edge and the right inset looks wider than the left. Justified, every full line ends flush;
+     the last line stays at the start. */
+  text-align: justify;
+  text-justify: inter-character;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
