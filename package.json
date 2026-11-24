@@ -12,7 +12,8 @@
     "format": "biome check --write .",
     "test": "bun test",
     "check": "biome check . && tsc --noEmit && bun test && bun run build",
-    "preview": "bun scripts/preview.ts"
+    "preview": "bun scripts/preview.ts",
+    "fonts": "bun scripts/fonts.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

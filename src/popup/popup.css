@@ -5,6 +5,20 @@
  */
 @import "../brand/tokens.css";
 
+/* Chiron GoRound TC (SIL OFL 1.1), cut to Koel's copy by `bun run fonts`. */
+@font-face {
+  font-family: "Chiron GoRound TC";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/goround-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Chiron GoRound TC";
+  font-weight: 900;
+  font-display: swap;
+  src: url("../fonts/goround-900.woff2") format("woff2");
+}
+
 .koel-popup {
   --pad: 18px;
   box-sizing: border-box;
