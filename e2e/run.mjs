@@ -4,6 +4,8 @@
  *
  *   bun run build && bun run e2e            popup, download, transcribe, WhatsApp fixture
  *   bun run e2e -- --popup                  popup only (no download)
+ *   bun run e2e -- --block-hf               Hugging Face unreachable: the download must fall back
+ *                                           to the demo's host
  *
  * The audio is FLEURS yue_hant_hk test clip 00 (CC BY 4.0), from the public model repo; the
  * expected text is the PyTorch reference for that clip. The WhatsApp step serves a stand-in
@@ -29,6 +31,7 @@ const CLIP =
 const EXPECTED =
   "此群島位於半島以北一百二十公里處，最大的島為喬治王子島，該島是人類定居點拉斯-埃斯特雷亞斯鎮的所在地。";
 const popupOnly = process.argv.includes("--popup");
+const blockHf = process.argv.includes("--block-hf");
 
 /** The model status line, its parts joined by spaces ("Ready 1.17 GB"). */
 const statusOf = (page) =>
@@ -56,7 +59,14 @@ const profile = mkdtempSync(join(tmpdir(), "koel-e2e-"));
 const ctx = await chromium.launchPersistentContext(profile, {
   headless: !process.env.HEADED,
   channel: "chromium",
-  args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+  args: [
+    `--disable-extensions-except=${DIST}`,
+    `--load-extension=${DIST}`,
+    // Hugging Face and its CDN do not resolve: the model must come from the fallback.
+    ...(blockHf
+      ? ["--host-resolver-rules=MAP huggingface.co ~NOTFOUND, MAP *.hf.co ~NOTFOUND"]
+      : []),
+  ],
 });
 try {
   // biome-ignore lint/suspicious/noConfusingLabels: one early exit that still runs `finally`
@@ -83,7 +93,12 @@ try {
     await popup
       .locator('[data-status="ready"], [data-status="error"]')
       .waitFor({ timeout: 30 * 60_000 });
-    console.log(`download: ${await statusOf(popup)} in ${Math.round((Date.now() - t0) / 1000)} s`);
+    const model = await popup.evaluate(async () => (await chrome.storage.local.get("model")).model);
+    console.log(
+      `download: ${await statusOf(popup)} from ${model?.source} in ${Math.round((Date.now() - t0) / 1000)} s`,
+    );
+    const want = blockHf ? "fallback" : "primary";
+    if (model?.source !== want) fail(`the model came from ${model?.source}, not the ${want}`);
 
     // ---------- transcribe through the runtime ----------
     const wav = Buffer.from(await (await fetch(CLIP)).arrayBuffer()).toString("base64");
