@@ -3,6 +3,7 @@
  * Everything goes through the service worker, which owns the offscreen document; it forwards a
  * request to the offscreen document by adding `target: "offscreen"`.
  */
+import type { ModelState } from "./model";
 
 export type Request =
   | { type: "model:download" }
@@ -18,6 +19,9 @@ export type TranscribeResult =
   | { ok: false; error: "no-model" | "no-webgpu" | "failed"; detail?: string };
 
 export type OffscreenRequest = Request & { target: "offscreen" };
+
+/** Offscreen document → service worker: the model's state changed; store it. */
+export type StateReport = { source: "offscreen"; type: "model:state"; state: ModelState };
 
 export function send<R = unknown>(req: Request): Promise<R> {
   return chrome.runtime.sendMessage(req);

@@ -1,10 +1,12 @@
 /**
  * The offscreen document: downloads the model and (src/offscreen/asr) runs it. It lives as long as
  * the browser session, so a download keeps going after the popup closes.
+ *
+ * An offscreen document gets chrome.runtime and nothing else, so it cannot write chrome.storage:
+ * it posts every state change to the service worker, which stores it for the popup.
  */
-import type { OffscreenRequest, TranscribeResult } from "../shared/messages";
+import type { OffscreenRequest, StateReport, TranscribeResult } from "../shared/messages";
 import { ABSENT, type ModelState } from "../shared/model";
-import { loadModelState, saveModelState } from "../shared/model-state";
 import { pcm16Base64ToFloat } from "../shared/pcm";
 import { type AsrEngine, EngineError, OrtWorkerEngine } from "./asr/engine";
 import { cachedBytes, download, removeModel } from "./download";
@@ -13,7 +15,14 @@ let active: AbortController | null = null;
 let running: Promise<void> = Promise.resolve();
 let engine: AsrEngine | null = null;
 
-const report = (s: ModelState) => void saveModelState(s);
+/** The last state reported; the service worker's stored copy is the same. */
+let last: ModelState | null = null;
+
+function report(state: ModelState): void {
+  last = state;
+  const msg: StateReport = { source: "offscreen", type: "model:state", state };
+  void chrome.runtime.sendMessage(msg).catch(() => {});
+}
 
 function startDownload(): void {
   if (active) return;
@@ -38,17 +47,15 @@ async function runDownload(ctrl: AbortController): Promise<void> {
   }
 }
 
-/** Brings the stored state in line with the cache (a download cut off by a restart, a cleared cache). */
+/** Brings the state in line with the cache (a download cut off by a restart, a cleared cache). */
 async function verify(): Promise<ModelState> {
-  if (active) return loadModelState();
-  const stored = await loadModelState();
+  if (active && last) return last;
   const have = await cachedBytes().catch(() => null);
   let next: ModelState;
   if (!have || have.done === 0) next = ABSENT;
   else if (have.done >= have.total) next = { status: "ready", total: have.total };
-  else if (stored.status === "error") next = { ...stored, ...have };
-  else next = { status: "error", message: "", ...have };
-  if (JSON.stringify(next) !== JSON.stringify(stored)) await saveModelState(next);
+  else next = { status: "error", message: last?.status === "error" ? last.message : "", ...have };
+  if (JSON.stringify(next) !== JSON.stringify(last)) report(next);
   return next;
 }
 
@@ -82,7 +89,7 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendRespon
       engine?.dispose();
       engine = null;
       // Let the download settle first, so it cannot write a part back after the delete.
-      reply(running.then(removeModel).then(() => saveModelState(ABSENT)));
+      reply(running.then(removeModel).then(() => report(ABSENT)));
       return true;
     case "model:verify":
       reply(verify());
