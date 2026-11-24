@@ -118,8 +118,8 @@ try {
      does on WhatsApp: x1n2onr6 is position: relative, x10l6tqk is position: absolute. */
   .x1n2onr6 { position: relative; }
   .x10l6tqk { position: absolute; }
-  /* The bubble: WhatsApp's own insets are 9 px left and 7 px right. */
-  [data-testid="msg-container"] { width: 300px; padding: 6px 7px 8px 9px; font: 14px / 19px system-ui; background: #202c33; border-radius: 7.5px; }
+  /* The bubble: 6 px around the content, as measured on real WhatsApp Web. */
+  [data-testid="msg-container"] { width: 300px; padding: 6px; font: 14px / 19px system-ui; background: #202c33; border-radius: 7.5px; }
   [role="slider"] canvas { display: block; }
   /* The duration hangs under the waveform; the timestamp sits at the bubble's bottom right, on the
      duration's line (as on real WhatsApp, where it once covered our action). */
@@ -181,6 +181,20 @@ play.addEventListener("click", async () => {
           insets: tr
             ? [tr.left - bubble.left, bubble.right - tr.right].map((v) => Math.round(v * 10) / 10)
             : null,
+          // How far each line of the text stops short of the text box's right edge.
+          lineGaps: (() => {
+            const para = t && !t.hidden ? t.shadowRoot.querySelector("p.text") : null;
+            if (!para?.firstChild) return null;
+            const range = document.createRange();
+            range.selectNodeContents(para.firstChild);
+            const ends = new Map();
+            for (const rect of range.getClientRects()) {
+              const line = Math.round(rect.top);
+              ends.set(line, Math.max(ends.get(line) ?? 0, rect.right));
+            }
+            const box = para.getBoundingClientRect();
+            return [...ends.values()].map((right) => Math.round((box.right - right) * 10) / 10);
+          })(),
         };
       });
     const before = await clear();
@@ -207,6 +221,13 @@ play.addEventListener("click", async () => {
       fail("the transcript moved WhatsApp's timestamp");
     if (!after.insets || Math.abs(after.insets[0] - after.insets[1]) > 1)
       fail("the transcript's left and right insets differ");
+    // Every full line ends at the right edge (justified); only the last may stop short.
+    if (
+      !after.lineGaps ||
+      after.lineGaps.length < 2 ||
+      after.lineGaps.slice(0, -1).some((g) => g > 1)
+    )
+      fail("the transcript's full lines do not end at the right edge");
     // The action now hides the transcript, and shows it again without another run.
     const hideLabel = await action.textContent();
     await action.click();
