@@ -3,6 +3,7 @@
  * script, the CSS and the fonts are all inlined):
  *
  *   preview/popup-states.html     every popup state (preview/src/grid.tsx)
+ *   preview/whatsapp-widget.html  the WhatsApp widget's design options (preview/src/whatsapp.ts)
  *
  *   bun run preview
  */
@@ -16,6 +17,7 @@ const tmp = join(root, "node_modules/.koel-preview");
 /** Output page → [entry script, HTML shell], both under preview/src/. */
 export const PAGES: Record<string, [string, string]> = {
   "popup-states.html": ["grid.tsx", "popup-states.html"],
+  "whatsapp-widget.html": ["whatsapp.ts", "whatsapp-widget.html"],
 };
 
 for (const [page, [entry, shellFile]] of Object.entries(PAGES)) {

@@ -1,0 +1,236 @@
+/*
+ * An approximation of WhatsApp Web's chat and voice bubbles, light and dark, for the widget
+ * previews only. Not WhatsApp's CSS: our own classes on the real nesting (see bubble.ts).
+ */
+.wa {
+  --wa-font:
+    "Segoe UI", "Helvetica Neue", Helvetica, "Lucida Grande", Arial, "PingFang HK", "Hiragino Sans",
+    sans-serif;
+  --wa-chat: #efeae2;
+  --wa-in: #fff;
+  --wa-out: #d9fdd3;
+  --wa-text: #111b21;
+  --wa-meta: #667781;
+  --wa-out-meta: #667781;
+  --wa-wave: #8696a0;
+  --wa-wave-out: #7cb08a;
+  --wa-knob: #4fb6ec;
+  --wa-play: #54656f;
+  --wa-link: #027eb5;
+  --wa-author: #c4384e;
+  display: inline-block;
+  padding: 12px 12px 16px;
+  background: var(--wa-chat);
+  color: var(--wa-text);
+  font: 14.2px / 19px var(--wa-font);
+}
+.wa[data-theme="dark"] {
+  --wa-chat: #0b141a;
+  --wa-in: #202c33;
+  --wa-out: #005c4b;
+  --wa-text: #e9edef;
+  --wa-meta: #8696a0;
+  --wa-out-meta: rgb(255 255 255 / 0.6);
+  --wa-wave: #8696a0;
+  --wa-wave-out: rgb(255 255 255 / 0.5);
+  --wa-knob: #53bdeb;
+  --wa-play: #aebac1;
+  --wa-link: #53bdeb;
+  --wa-author: #f15c6d;
+}
+
+.wa-bubble {
+  position: relative;
+  box-sizing: border-box;
+  /* WhatsApp bubbles size to their content, up to a maximum. */
+  width: fit-content;
+  max-width: 360px;
+  padding: 6px 7px 8px 9px;
+  border-radius: 7.5px;
+  background: var(--wa-in);
+  box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+}
+.wa-bubble.wa-out {
+  margin-left: auto;
+  background: var(--wa-out);
+  --wa-meta: var(--wa-out-meta);
+  --wa-wave: var(--wa-wave-out);
+}
+/* Room at the bottom for the hanging duration and the timestamp, as in WhatsApp's voice bubbles:
+   the timestamp sits over the last line of whatever comes last. */
+.wa-body {
+  position: relative;
+  padding-bottom: 14px;
+}
+.wa-author {
+  margin-bottom: 2px;
+  color: var(--wa-author);
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+/* The audio row: player column (play + waveform) and the side column (speed, avatar). */
+.wa-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wa-player-col {
+  flex: none;
+}
+.wa-player-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+}
+.wa-play {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wa-play);
+}
+.wa-slider-col {
+  position: relative;
+  flex: none;
+}
+.wa-wave-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+.wa-knob {
+  position: absolute;
+  left: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--wa-knob);
+}
+/* A fixed width, like WhatsApp's 200 px canvas. */
+.wa-wave {
+  display: flex;
+  width: 200px;
+  overflow: hidden;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding-left: 12px;
+}
+.wa-wave i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--wa-wave);
+}
+/* WhatsApp hangs the duration under the waveform, outside the row's box. */
+.wa-duration {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  color: var(--wa-meta);
+  font-size: 11px;
+  line-height: 15px;
+}
+.wa-side-col {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+.wa-speed {
+  display: none;
+}
+.wa-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b8aa6, #9fb4c4);
+}
+.wa-mic {
+  position: absolute;
+  bottom: -2px;
+  left: -4px;
+  display: grid;
+  color: #4fb6ec;
+}
+/* The timestamp, bottom right, over whatever is there. */
+.wa-meta-wrap {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+}
+.wa-meta {
+  color: var(--wa-meta);
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+/* The page around the tiles. */
+.wa-page {
+  margin: 0;
+  padding: 24px;
+  background: #d9d6cf;
+  color: #2a2926;
+  font:
+    14px / 1.5 system-ui,
+    sans-serif;
+}
+.wa-page h1 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+.wa-page h2 {
+  margin: 32px 0 4px;
+  font-size: 1.1rem;
+}
+.wa-page .lede {
+  max-width: 78ch;
+  margin: 0 0 10px;
+}
+.wa-page h3 {
+  margin: 18px 0 8px;
+  font-size: 0.9rem;
+}
+.wa-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+}
+.wa-tile {
+  margin: 0;
+}
+.wa-tile figcaption {
+  margin-top: 4px;
+  color: #4a4842;
+  font-size: 0.8rem;
+}
+
+/* The side-by-side comparison: states down, options across, scaled to fit a chat-width page. */
+.wa-compare {
+  display: grid;
+  grid-template-columns: 64px repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.wa-compare-head {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.wa-compare-state {
+  padding-top: 6px;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.wa-compare-cell {
+  overflow: hidden;
+}
+.wa-compare-cell .wa {
+  zoom: 0.52;
+}

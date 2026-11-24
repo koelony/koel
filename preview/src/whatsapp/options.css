@@ -1,0 +1,166 @@
+/*
+ * The widget design options, as they would ship: inside a shadow root, so WhatsApp's CSS stays out
+ * and ours stays in. Fonts are inherited from WhatsApp; colours come from WhatsApp's own text and
+ * timestamp, sampled at run time into --koel-text and --koel-meta (see options.ts, host()).
+ */
+:host {
+  all: initial;
+  display: block;
+  color: var(--koel-text);
+  font: inherit;
+}
+* {
+  box-sizing: border-box;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.glyph {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+/* ---------- The quiet text action: "轉文字" in the timestamp's colour ---------- */
+.action {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--koel-meta);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+button.action:hover {
+  color: var(--koel-text);
+}
+.busy {
+  color: var(--koel-meta);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+.busy .dots::after {
+  display: inline-block;
+  width: 1.2em;
+  content: "…";
+  animation: koel-dots 1.2s steps(3, end) infinite;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+@keyframes koel-dots {
+  from {
+    width: 0.3em;
+  }
+  to {
+    width: 1.2em;
+  }
+}
+
+/* ---------- Below the audio row: clears the hanging duration, spans the bubble ---------- */
+.below {
+  margin-top: var(--koel-clear, 20px);
+}
+
+/* ---------- The transcript: WhatsApp's message text, room left for the timestamp ---------- */
+.text {
+  margin: 0;
+  color: var(--koel-text);
+  font-size: 14.2px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.copy {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  place-items: center;
+  color: var(--koel-meta);
+  vertical-align: -3px;
+  opacity: 0.8;
+}
+.copy:hover {
+  color: var(--koel-text);
+  opacity: 1;
+}
+/* As WhatsApp's own text messages do: an empty box the width of the timestamp on the last line,
+   so the absolutely placed time never covers text. */
+.spacer {
+  display: inline-block;
+  width: var(--koel-meta-w, 52px);
+  height: 1px;
+}
+.error {
+  margin: 0;
+  color: var(--koel-meta);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+.error button {
+  margin-left: 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Option B: an icon button in the audio row ---------- */
+.icon-btn {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--koel-meta);
+}
+.icon-btn:hover,
+.icon-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--koel-meta) 18%, transparent);
+  color: var(--koel-text);
+}
+.icon-btn .glyph {
+  width: 18px;
+  height: 18px;
+}
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--koel-meta) 35%, transparent);
+  border-top-color: var(--koel-meta);
+  border-radius: 50%;
+  animation: koel-spin 0.8s linear infinite;
+}
+@keyframes koel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Option C: on the duration's line, at the waveform's right end ---------- */
+.on-line {
+  font-size: 11px;
+  line-height: 15px;
+}
+.on-line .action,
+.on-line.busy {
+  font-size: 11px;
+  line-height: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy .dots::after,
+  .spin {
+    animation: none;
+  }
+}
