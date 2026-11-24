@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/*.md", "!src/brand", "!preview/*.html"]
+    "includes": ["**", "!**/dist", "!**/*.md", "!src/brand", "!preview/*.html", "!test/fixtures"]
   },
   "formatter": {
     "enabled": true,
