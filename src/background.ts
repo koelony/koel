@@ -2,7 +2,11 @@
  * The service worker: a router. It owns the offscreen document (where the model is downloaded and
  * run, because a service worker has no WebGPU-friendly long-lived context and the popup closes) and
  * forwards every request from the popup and the content scripts to it.
+ *
+ * It also keeps the toolbar icon in step with Chrome's light or dark mode (src/shared/icon.ts): the
+ * offscreen document, opened at startup for this, reports the colour scheme.
  */
+import { actionIcon, type SchemeReport } from "./shared/icon";
 import type { OffscreenRequest, Request, StateReport } from "./shared/messages";
 import { saveModelState } from "./shared/model-state";
 
@@ -14,8 +18,9 @@ async function ensureOffscreen(): Promise<void> {
   creating ??= chrome.offscreen
     .createDocument({
       url: OFFSCREEN_URL,
-      reasons: [chrome.offscreen.Reason.WORKERS],
-      justification: "Downloads the speech model and runs it on WebGPU in a worker.",
+      reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.MATCH_MEDIA],
+      justification:
+        "Downloads the speech model and runs it on WebGPU in a worker; watches the colour scheme for the toolbar icon.",
     })
     .finally(() => {
       creating = null;
@@ -23,13 +28,23 @@ async function ensureOffscreen(): Promise<void> {
   await creating;
 }
 
-type Incoming = Request | OffscreenRequest | StateReport;
+// Open the offscreen document as soon as Chrome or the extension starts, so the icon matches the
+// colour scheme from the start; it stays open for the session.
+chrome.runtime.onStartup.addListener(() => void ensureOffscreen());
+chrome.runtime.onInstalled.addListener(() => void ensureOffscreen());
+
+type Incoming = Request | OffscreenRequest | StateReport | SchemeReport;
 
 chrome.runtime.onMessage.addListener((msg: Incoming, _sender, sendResponse) => {
   if (!msg || typeof msg !== "object" || !("type" in msg)) return false;
   // The offscreen document cannot use chrome.storage; it reports here and this stores.
   if ("source" in msg) {
     if (msg.type === "model:state") void saveModelState(msg.state);
+    if (msg.type === "scheme")
+      void chrome.action
+        .setIcon({ path: actionIcon(msg.scheme) })
+        .then(() => console.info(`[Koel sw] toolbar icon: ${msg.scheme}`))
+        .catch((e) => console.warn("[Koel sw] could not set the toolbar icon:", e));
     return false;
   }
   // A forward of ours, on its way to the offscreen document.

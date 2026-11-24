@@ -3,9 +3,11 @@
  * the browser session, so a download keeps going after the popup closes.
  *
  * An offscreen document gets chrome.runtime and nothing else, so it cannot write chrome.storage:
- * it posts every state change to the service worker, which stores it for the popup.
+ * it posts every state change to the service worker, which stores it for the popup. It also reports
+ * Chrome's colour scheme, so the service worker can match the toolbar icon (src/shared/icon.ts).
  */
 
+import type { SchemeReport } from "../shared/icon";
 import { log, warn } from "../shared/log";
 import type { OffscreenRequest, StateReport, TranscribeResult } from "../shared/messages";
 import { ABSENT, type ModelState } from "../shared/model";
@@ -110,3 +112,20 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendRespon
       return false;
   }
 });
+
+// ---------- Colour scheme, for the toolbar icon ----------
+// An offscreen document is never rendered, so Chrome does not fire matchMedia "change" events in
+// it (checked: none arrive when the scheme flips). Reading .matches is still correct, so this polls
+// it every 5 s, which costs next to nothing, and reports only changes.
+const dark = matchMedia("(prefers-color-scheme: dark)");
+let lastScheme: SchemeReport["scheme"] | null = null;
+const checkScheme = () => {
+  const scheme = dark.matches ? "dark" : "light";
+  if (scheme === lastScheme) return;
+  lastScheme = scheme;
+  const msg: SchemeReport = { source: "offscreen", type: "scheme", scheme };
+  void chrome.runtime.sendMessage(msg).catch(() => {});
+};
+dark.addEventListener("change", checkScheme);
+setInterval(checkScheme, 5000);
+checkScheme();

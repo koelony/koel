@@ -3,6 +3,7 @@ import "./app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { chromeT } from "../i18n";
+import type { SchemeReport } from "../shared/icon";
 import { send } from "../shared/messages";
 import { loadModelState, onModelStateChange } from "../shared/model-state";
 import { loadSettings, onSettingsChange, setAppEnabled } from "../shared/settings";
@@ -35,3 +36,11 @@ if (root)
   );
 // The stored state can be stale (cache cleared, download cut off); ask for a fresh look.
 void send({ type: "model:verify" }).catch(() => {});
+// The popup is a rendered page, so its colour scheme is exact: set the toolbar icon to match now,
+// rather than waiting for the offscreen document's next check.
+const scheme: SchemeReport = {
+  source: "popup",
+  type: "scheme",
+  scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+};
+void chrome.runtime.sendMessage(scheme).catch(() => {});
