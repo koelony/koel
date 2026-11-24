@@ -113,6 +113,13 @@ try {
     // The real markup of one voice message; its play button plays the clip through a blob: URL
     // and an Audio element, as WhatsApp does.
     const page = `<!doctype html><meta charset="utf-8"><body class="dark" style="background:#111b21;color:#e9edef">
+<style>
+  /* Two of WhatsApp's generated classes, enough for the duration to hang under the waveform as it
+     does on WhatsApp: x1n2onr6 is position: relative, x10l6tqk is position: absolute. */
+  .x1n2onr6 { position: relative; }
+  .x10l6tqk { position: absolute; }
+  [data-testid="msg-container"] { width: 360px; padding: 6px 7px 8px 9px; }
+</style>
 <div role="application">${VOICE_MESSAGE}</div>
 <script>
 const play = [...document.querySelectorAll("button")].find((b) => b.querySelector("svg > title"));
@@ -129,15 +136,23 @@ play.addEventListener("click", async () => {
     );
     const wa = await ctx.newPage();
     await wa.goto("https://web.whatsapp.com/");
-    const widget = wa.locator("koel-transcribe");
-    await widget.locator(".koel-btn").click();
-    const out = widget.locator(".koel-text, .koel-error");
+    const action = wa.locator('koel-transcribe[data-part="action"] button.action');
+    await action.click();
+    const out = wa.locator('koel-transcribe[data-part="text"]').locator("p.text, p.error");
     await out.waitFor({ timeout: 120_000 });
     const shown = await out.textContent();
     const shot = join(tmpdir(), "koel-e2e-whatsapp.png");
     await wa.screenshot({ path: shot });
     console.log(`whatsapp: ${shown} (screenshot ${shot})`);
     if (shown !== EXPECTED) fail("the WhatsApp widget shows something else");
+    // The action now hides the transcript, and shows it again without another run.
+    const hideLabel = await action.textContent();
+    await action.click();
+    const hidden = await wa.locator('koel-transcribe[data-part="text"]').isHidden();
+    await action.click();
+    const back = await out.isVisible();
+    console.log(`whatsapp: action "${hideLabel}", hides: ${hidden}, shows again: ${back}`);
+    if (!hidden || !back) fail("hide / show again does not work");
   }
 } finally {
   await ctx.close();
