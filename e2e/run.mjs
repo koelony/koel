@@ -118,10 +118,22 @@ try {
      does on WhatsApp: x1n2onr6 is position: relative, x10l6tqk is position: absolute. */
   .x1n2onr6 { position: relative; }
   .x10l6tqk { position: absolute; }
-  [data-testid="msg-container"] { width: 360px; padding: 6px 7px 8px 9px; }
+  [data-testid="msg-container"] { width: 300px; padding: 6px 7px 8px 9px; font: 14px / 19px system-ui; }
+  [role="slider"] canvas { display: block; }
+  /* The duration hangs under the waveform; the timestamp sits at the bubble's bottom right, on the
+     duration's line (as on real WhatsApp, where it once covered our action). */
+  [data-testid="msg-container"] div.x10l6tqk[aria-hidden="true"] { top: 30px; left: 0; font-size: 11px; line-height: 15px; }
+  [data-testid="msg-container"] div.x10l6tqk:has(> [data-testid="msg-meta"]) { right: 7px; bottom: 0; font-size: 11px; line-height: 15px; }
 </style>
 <div role="application">${VOICE_MESSAGE}</div>
 <script>
+// Put the timestamp exactly on the duration's line: lift it by the difference.
+{
+  const duration = document.querySelector('[data-testid="msg-container"] div.x10l6tqk[aria-hidden="true"]');
+  const meta = document.querySelector('[data-testid="msg-meta"]').parentElement;
+  const lift = meta.getBoundingClientRect().top - duration.getBoundingClientRect().top;
+  meta.style.bottom = lift + "px";
+}
 const play = [...document.querySelectorAll("button")].find((b) => b.querySelector("svg > title"));
 play.addEventListener("click", async () => {
   const buf = await fetch("/voice.wav").then((r) => r.arrayBuffer());
@@ -137,6 +149,30 @@ play.addEventListener("click", async () => {
     const wa = await ctx.newPage();
     await wa.goto("https://web.whatsapp.com/");
     const action = wa.locator('koel-transcribe[data-part="action"] button.action');
+    await action.waitFor();
+    // The action sits on the duration's line, clear of the duration and of the timestamp.
+    const clear = () =>
+      wa.evaluate(() => {
+        const r = (el) => el.getBoundingClientRect();
+        const hit = (a, b) =>
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const a = r(document.querySelector('koel-transcribe[data-part="action"]'));
+        const d = r(
+          document.querySelector('[data-testid="msg-container"] div.x10l6tqk[aria-hidden="true"]'),
+        );
+        const m = r(document.querySelector('[data-testid="msg-meta"]'));
+        return {
+          onLine: Math.abs(a.top - d.top) < 2,
+          metaOnLine: Math.abs(m.top - d.top) < 2,
+          hitsMeta: hit(a, m),
+          hitsDuration: hit(a, d),
+        };
+      });
+    const before = await clear();
+    console.log(`whatsapp: before ${JSON.stringify(before)}`);
+    if (!before.metaOnLine) fail("the stand-in's timestamp is not on the duration's line");
+    if (!before.onLine || before.hitsMeta || before.hitsDuration)
+      fail("the action is not on the duration's line clear of the duration and the timestamp");
     await action.click();
     const out = wa.locator('koel-transcribe[data-part="text"]').locator("p.text, p.error");
     await out.waitFor({ timeout: 120_000 });
@@ -145,6 +181,10 @@ play.addEventListener("click", async () => {
     await wa.screenshot({ path: shot });
     console.log(`whatsapp: ${shown} (screenshot ${shot})`);
     if (shown !== EXPECTED) fail("the WhatsApp widget shows something else");
+    const after = await clear();
+    console.log(`whatsapp: with the transcript ${JSON.stringify(after)}`);
+    if (after.hitsMeta || after.hitsDuration)
+      fail("with the transcript, the action covers the time or the duration");
     // The action now hides the transcript, and shows it again without another run.
     const hideLabel = await action.textContent();
     await action.click();
