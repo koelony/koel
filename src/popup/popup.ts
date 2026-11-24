@@ -17,11 +17,11 @@ if (root) {
     settings: {
       load: loadSettings,
       setApp: setAppEnabled,
-      onChange: (cb) => void onSettingsChange(cb),
+      onChange: onSettingsChange,
     },
     model: {
       load: loadModelState,
-      onChange: (cb) => void onModelStateChange(cb),
+      onChange: onModelStateChange,
       download: () => void send({ type: "model:download" }),
       cancel: () => void send({ type: "model:cancel" }),
       remove: () => void send({ type: "model:delete" }),

@@ -94,11 +94,11 @@ if (app) {
           setApp: async (id, on) => {
             settings = { apps: { ...settings.apps, [id]: on } };
           },
-          onChange: () => {},
+          onChange: () => () => {},
         },
         model: {
           load: async () => state.model,
-          onChange: () => {},
+          onChange: () => () => {},
           download: () => {},
           cancel: () => {},
           remove: () => {},

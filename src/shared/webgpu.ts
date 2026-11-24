@@ -1,5 +1,5 @@
 /** Whether this browser can give Koel a WebGPU adapter. Used by the popup and the runtime. */
-import type { WebGpuState } from "../popup/view";
+import type { WebGpuState } from "../popup/deps";
 
 export async function checkWebGpu(timeoutMs = 4000): Promise<WebGpuState> {
   const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;

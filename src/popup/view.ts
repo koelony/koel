@@ -4,34 +4,12 @@
  */
 import links from "../brand/links.json";
 import markSvg from "../brand/mark.inline.svg?raw";
-import type { MessageKey, Translator } from "../i18n";
+import type { MessageKey } from "../i18n";
 import { formatBytes, MODEL, type ModelState, percent } from "../shared/model";
 import { APPS, type AppId, type Settings } from "../shared/settings";
+import type { PopupDeps, WebGpuState } from "./deps";
 
-export type WebGpuState =
-  | { status: "checking" }
-  | { status: "ok"; adapter?: string }
-  | { status: "missing"; reason?: string };
-
-export type PopupDeps = {
-  t: Translator;
-  /** Which locale's links to use. */
-  locale: "en" | "zh-hk";
-  version: string;
-  settings: {
-    load(): Promise<Settings>;
-    setApp(id: AppId, on: boolean): Promise<unknown>;
-    onChange(cb: (s: Settings) => void): void;
-  };
-  model: {
-    load(): Promise<ModelState>;
-    onChange(cb: (s: ModelState) => void): void;
-    download(): void;
-    cancel(): void;
-    remove(): void;
-  };
-  webgpu(): Promise<WebGpuState>;
-};
+export type { PopupDeps, WebGpuState };
 
 type Child = Node | string | null | undefined | false;
 type Attrs = Record<string, string | boolean | ((e: Event) => void) | undefined>;
