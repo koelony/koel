@@ -7,18 +7,23 @@
  *
  * The audio is FLEURS yue_hant_hk test clip 00 (CC BY 4.0), from the public model repo; the
  * expected text is the PyTorch reference for that clip. The WhatsApp step serves a stand-in
- * web.whatsapp.com page with one voice message (the same clip), so it checks Koel's own chain:
- * button, audio capture, decode, transcript. It does not check WhatsApp's real markup.
+ * web.whatsapp.com page holding the real markup of one voice message
+ * (test/fixtures/whatsapp-voice-message.html) whose play button plays the same clip, so it checks
+ * detection on that markup and Koel's chain: button, audio capture, decode, transcript. WhatsApp's
+ * own scripts (how it really plays audio) are not part of it.
  *
  * Needs Playwright's Chromium once: bunx playwright install chromium
  */
-import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = join(ROOT, "dist");
+/** One real WhatsApp Web voice message (see the file's comment). */
+const VOICE_MESSAGE = readFileSync(join(ROOT, "test/fixtures/whatsapp-voice-message.html"), "utf8");
 const CLIP =
   "https://raw.githubusercontent.com/koelony/qwen3-asr-cantonese-hk/main/web/test/wav/00.wav";
 const EXPECTED =
@@ -105,14 +110,15 @@ try {
 
     // ---------- WhatsApp stand-in ----------
     const clip = Buffer.from(wav, "base64");
-    const page = `<!doctype html><body class="dark" style="background:#111b21;color:#e9edef">
-<div role="row"><div data-id="false_1@c.us_A"><div>
-  <div><button><span data-icon="audio-play"></span></button><div role="slider"></div></div>
-</div></div></div>
+    // The real markup of one voice message; its play button plays the clip through a blob: URL
+    // and an Audio element, as WhatsApp does.
+    const page = `<!doctype html><meta charset="utf-8"><body class="dark" style="background:#111b21;color:#e9edef">
+<div role="application">${VOICE_MESSAGE}</div>
 <script>
-document.querySelector("button").addEventListener("click", async () => {
+const play = [...document.querySelectorAll("button")].find((b) => b.querySelector("svg > title"));
+play.addEventListener("click", async () => {
   const buf = await fetch("/voice.wav").then((r) => r.arrayBuffer());
-  const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/wav" })));
+  const a = new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/ogg; codecs=opus" })));
   a.play();
 });
 </script>`;
