@@ -58,7 +58,12 @@ async function verify(): Promise<ModelState> {
   const have = await cachedBytes().catch(() => null);
   let next: ModelState;
   if (!have || have.done === 0) next = ABSENT;
-  else if (have.done >= have.total) next = { status: "ready", total: have.total };
+  else if (have.done >= have.total)
+    next = {
+      status: "ready",
+      total: have.total,
+      ...(last?.status === "ready" && last.source ? { source: last.source } : {}),
+    };
   else next = { status: "error", message: last?.status === "error" ? last.message : "", ...have };
   if (JSON.stringify(next) !== JSON.stringify(last)) report(next);
   return next;
