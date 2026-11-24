@@ -16,6 +16,7 @@
 
 import { chromeT, type MessageKey } from "../i18n";
 import type { TranscribeResult } from "../shared/messages";
+import { actionSpot } from "./placement";
 import widgetCss from "./widget.css?inline";
 
 export const HOST_TAG = "koel-transcribe";
@@ -92,21 +93,70 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
   busy.setAttribute("role", "status");
   action.root.append(btn, busy);
 
-  if (p.duration?.parentElement) {
-    // On the duration's line, at the right; the duration's parent is its positioning box.
-    Object.assign(action.el.style, {
-      position: "absolute",
-      top: `${p.duration.offsetTop}px`,
-      right: "8px",
-      zIndex: "1",
-    });
-    p.duration.parentElement.append(action.el);
-  } else {
-    action.el.style.display = "block";
-    p.anchor.after(action.el);
-  }
-
   const text = host("text");
+  /** Whether the action sits on the duration's line (true) or on its own line below the row. */
+  let onLine = false;
+
+  /**
+   * Puts the action right after the duration text, if that spot is clear of the timestamp and
+   * inside the bubble; otherwise on its own line below the audio row (before the transcript).
+   * Runs on every render and whenever the bubble resizes.
+   */
+  const place = () => {
+    const box = p.duration?.offsetParent as HTMLElement | null;
+    if (p.duration && box) {
+      if (action.el.parentElement !== box) box.append(action.el);
+      Object.assign(action.el.style, {
+        display: "",
+        position: "absolute",
+        top: "0",
+        left: "0",
+        marginTop: "",
+        zIndex: "1",
+      });
+      const size = action.el.getBoundingClientRect();
+      const spot = actionSpot(
+        p.duration.getBoundingClientRect(),
+        { width: size.width, height: size.height },
+        p.meta?.getBoundingClientRect() ?? null,
+        (p.anchor.parentElement ?? p.anchor).getBoundingClientRect(),
+      );
+      if (spot) {
+        const origin = box.getBoundingClientRect();
+        // Boxes are in viewport pixels; left/top are in the box's own CSS pixels (they differ under
+        // CSS zoom).
+        const scale = origin.width / (box.offsetWidth || origin.width || 1) || 1;
+        action.el.style.left = `${(spot.left - origin.left) / scale}px`;
+        action.el.style.top = `${(spot.top - origin.top) / scale}px`;
+        onLine = true;
+        return;
+      }
+    }
+    // Its own line under the audio row, clear of the hanging duration.
+    onLine = false;
+    if (action.el.previousElementSibling !== p.anchor) p.anchor.after(action.el);
+    Object.assign(action.el.style, {
+      display: "block",
+      position: "static",
+      left: "",
+      top: "",
+      marginTop: "var(--koel-clear, 16px)",
+    });
+  };
+  // Where the transcript goes: after the action when the action has its own line.
+  const textAfter = () => (onLine ? p.anchor : action.el);
+
+  const bubble = p.anchor.parentElement ?? p.anchor;
+  let queued = false;
+  new ResizeObserver(() => {
+    if (queued || !action.el.isConnected) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      place();
+    });
+  }).observe(bubble);
+
   const para = document.createElement("p");
   para.setAttribute("aria-live", "polite");
   text.root.append(para);
@@ -128,7 +178,7 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     btn.setAttribute("aria-expanded", String(phase === "shown"));
 
     if (phase === "shown" || phase === "failed") {
-      if (!text.el.isConnected) p.anchor.after(text.el);
+      if (text.el.previousElementSibling !== textAfter()) textAfter().after(text.el);
       sample(text.el, p);
       text.el.hidden = false;
       para.replaceChildren();
@@ -165,6 +215,8 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     } else if (text.el.isConnected) {
       text.el.hidden = true;
     }
+    // The label's width changed; so may the room on the line.
+    place();
   };
 
   let phase: Phase = "idle";

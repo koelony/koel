@@ -11,6 +11,8 @@ const win = new Window();
 Object.assign(globalThis, {
   document: win.document,
   getComputedStyle: win.getComputedStyle.bind(win),
+  ResizeObserver: win.ResizeObserver,
+  requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
   chrome: {
     i18n: {
       getMessage: (k: string) =>
@@ -30,18 +32,21 @@ function mount(getText: () => Promise<unknown>) {
   const meta = v.message.querySelector<HTMLElement>('[data-testid="msg-meta"]');
   const action = mountWidget({ anchor: v.anchor, duration: v.duration, meta }, getText as never);
   const btn = () => action.shadowRoot?.querySelector<HTMLButtonElement>("button.action");
-  const textHost = () => v.anchor.nextElementSibling as HTMLElement | null;
+  const textHost = () => v.message.querySelector<HTMLElement>('koel-transcribe[data-part="text"]');
   return { v, action, btn, textHost };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-test("the action sits on the duration's line, and nothing is added below the row yet", () => {
+// happy-dom has no layout, so nothing can be measured: the action takes its fallback place, its
+// own line below the audio row. Placement on the duration's line is tested in placement.test.ts
+// (boxes) and in the e2e check (a real browser).
+test("without room on the duration's line the action gets its own line below the row", () => {
   const { v, action, btn, textHost } = mount(async () => ({ ok: true, text: "x" }));
-  expect(action.parentElement).toBe(v.duration?.parentElement ?? null);
-  expect(action.style.position).toBe("absolute");
+  expect(v.anchor.nextElementSibling).toBe(action);
+  expect(action.style.display).toBe("block");
   expect(btn()?.textContent).toBe("轉文字");
-  expect(textHost()?.tagName.toLowerCase()).not.toBe("koel-transcribe");
+  expect(textHost()).toBeNull();
 });
 
 test("transcribe, hide and show again without a second run", async () => {
@@ -53,6 +58,8 @@ test("transcribe, hide and show again without a second run", async () => {
   btn()?.click();
   await settle();
   const host = textHost();
+  // The transcript follows the action's own line.
+  expect(host?.previousElementSibling?.getAttribute("data-part")).toBe("action");
   expect(host?.tagName.toLowerCase()).toBe("koel-transcribe");
   const para = host?.shadowRoot?.querySelector("p.text");
   expect(para?.textContent).toBe("收到，我哋七點喺門口等。");
