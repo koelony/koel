@@ -118,7 +118,8 @@ try {
      does on WhatsApp: x1n2onr6 is position: relative, x10l6tqk is position: absolute. */
   .x1n2onr6 { position: relative; }
   .x10l6tqk { position: absolute; }
-  [data-testid="msg-container"] { width: 300px; padding: 6px 7px 8px 9px; font: 14px / 19px system-ui; }
+  /* The bubble: WhatsApp's own insets are 9 px left and 7 px right. */
+  [data-testid="msg-container"] { width: 300px; padding: 6px 7px 8px 9px; font: 14px / 19px system-ui; background: #202c33; border-radius: 7.5px; }
   [role="slider"] canvas { display: block; }
   /* The duration hangs under the waveform; the timestamp sits at the bubble's bottom right, on the
      duration's line (as on real WhatsApp, where it once covered our action). */
@@ -161,11 +162,25 @@ play.addEventListener("click", async () => {
           document.querySelector('[data-testid="msg-container"] div.x10l6tqk[aria-hidden="true"]'),
         );
         const m = r(document.querySelector('[data-testid="msg-meta"]'));
+        // The audio row: from the slider up to the first box whose parent holds the timestamp.
+        let row = document.querySelector('[role="slider"]');
+        while (row.parentElement && !row.parentElement.querySelector('[data-testid="msg-meta"]'))
+          row = row.parentElement;
+        const ro = r(row);
+        const bubble = r(document.querySelector('[data-testid="msg-container"]'));
+        const t = document.querySelector('koel-transcribe[data-part="text"]');
+        const tr = t && !t.hidden ? r(t) : null;
         return {
           onLine: Math.abs(a.top - d.top) < 2,
           metaOnLine: Math.abs(m.top - d.top) < 2,
           hitsMeta: hit(a, m),
           hitsDuration: hit(a, d),
+          // Where the timestamp sits relative to the audio row: must not move.
+          meta: [Math.round((m.top - ro.top) * 10) / 10, Math.round((m.left - ro.left) * 10) / 10],
+          // The transcript's insets from the bubble's edges: must be equal.
+          insets: tr
+            ? [tr.left - bubble.left, bubble.right - tr.right].map((v) => Math.round(v * 10) / 10)
+            : null,
         };
       });
     const before = await clear();
@@ -185,6 +200,13 @@ play.addEventListener("click", async () => {
     console.log(`whatsapp: with the transcript ${JSON.stringify(after)}`);
     if (after.hitsMeta || after.hitsDuration)
       fail("with the transcript, the action covers the time or the duration");
+    if (
+      Math.abs(after.meta[0] - before.meta[0]) > 1 ||
+      Math.abs(after.meta[1] - before.meta[1]) > 1
+    )
+      fail("the transcript moved WhatsApp's timestamp");
+    if (!after.insets || Math.abs(after.insets[0] - after.insets[1]) > 1)
+      fail("the transcript's left and right insets differ");
     // The action now hides the transcript, and shows it again without another run.
     const hideLabel = await action.textContent();
     await action.click();
