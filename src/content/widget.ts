@@ -2,6 +2,13 @@
  * The control Koel adds under a voice message: a "轉文字" button, then the transcript (or an error)
  * in its place. It lives in a shadow root, themed with the Koelony tokens, and knows nothing about
  * the chat app: the app's content script tells it how to get the audio.
+ *
+ * Plain DOM on purpose, while the popup is React. This script is injected into every WhatsApp Web
+ * tab and adds one widget per voice message, so its cost is paid on every page load and multiplied
+ * by the length of the chat. React DOM would grow the script from about 7 kB to about 230 kB (the
+ * popup's bundle shows the size), parsed in each tab, and each widget would be a React root in its
+ * own shadow root. For a button and a paragraph that is not worth it. Revisit if the widget grows
+ * real UI (an editor, a history).
  */
 
 import markSvg from "../brand/mark.inline.svg?raw";

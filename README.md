@@ -55,6 +55,7 @@ WhatsApp tab.
 | `src/offscreen/` | Offscreen document: model download into the Cache API (`download.ts`) and the ASR worker (`asr/`) |
 | `src/offscreen/asr/` | onnxruntime-web on WebGPU: encoder, decoder prefill and step. `engine.ts` is the interface |
 | `src/content/whatsapp.ts` | Finds voice messages, adds the widget, gets the audio, shows the transcript |
+| `src/content/widget.ts` | The 轉文字 button and transcript in a shadow root. Plain DOM rather than React, to keep the script injected into WhatsApp at about 7 kB (see the file's header) |
 | `src/content/whatsapp-main.ts` | Runs in the page's main world and hands the voice message's audio Blob to the content script |
 | `src/shared/` | Settings (`chrome.storage.sync`), model state (`chrome.storage.local`), messages, audio decoding |
 | `src/i18n/*.json` | All copy, in English and Hong Kong Cantonese. The build writes `_locales/` from these files |
