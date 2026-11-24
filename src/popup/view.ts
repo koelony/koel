@@ -231,8 +231,8 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
   };
 
   // ---------- About: one line, the links, then the credit with the version ----------
-  const L = links[deps.locale] as Record<string, { href: string; label: string }>;
-  const order = ["home", "demo", "blog", "hf", "github", "linkedin", "threads"];
+  const L = links[deps.locale];
+  const order = ["home", "demo", "blog", "hf", "github", "linkedin", "threads"] as const;
   const ext = (href: string, ...children: Child[]) =>
     h("a", { href, target: "_blank", rel: "noopener" }, ...children);
   const about = h(
@@ -240,11 +240,7 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     { class: "section about", "aria-labelledby": id("about") },
     h("h2", { id: id("about") }, t("sectionAbout")),
     h("p", { class: "about-tagline" }, t("aboutTagline")),
-    h(
-      "ul",
-      { class: "links" },
-      ...order.filter((k) => L[k]).map((k) => h("li", {}, ext(L[k].href, L[k].label))),
-    ),
+    h("ul", { class: "links" }, ...order.map((k) => h("li", {}, ext(L[k].href, L[k].label)))),
   );
 
   root.append(

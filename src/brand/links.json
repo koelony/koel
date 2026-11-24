@@ -25,6 +25,10 @@
     "linkedin": {
       "href": "https://www.linkedin.com/company/koelony",
       "label": "LinkedIn"
+    },
+    "threads": {
+      "href": "https://www.threads.com/@koelony_hk",
+      "label": "Threads"
     }
   },
   "zh-hk": {
@@ -51,6 +55,10 @@
     "linkedin": {
       "href": "https://www.linkedin.com/company/koelony",
       "label": "LinkedIn"
+    },
+    "threads": {
+      "href": "https://www.threads.com/@koelony_hk",
+      "label": "Threads"
     }
   }
 }
