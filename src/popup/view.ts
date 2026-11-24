@@ -54,6 +54,8 @@ function svg(markup: string, className: string): HTMLElement {
   return span;
 }
 
+let mounts = 0;
+
 const APP_COPY: Record<AppId, { name: MessageKey; hint: MessageKey }> = {
   whatsapp: { name: "appWhatsapp", hint: "appWhatsappHint" },
   telegram: { name: "appTelegram", hint: "appTelegramHint" },
@@ -64,6 +66,9 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
   root.textContent = "";
   root.classList.add("koel-popup");
   root.lang = t("htmlLang");
+  // Ids are unique per mount: the previews put many popups on one page.
+  const n = ++mounts;
+  const id = (name: string) => `koel${n}-${name}`;
 
   // ---------- Header ----------
   const header = h(
@@ -83,8 +88,8 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
   const appList = h("ul", { class: "apps" });
   for (const app of APPS) {
     const copy = APP_COPY[app.id];
-    const nameId = `app-${app.id}-name`;
-    const hintId = `app-${app.id}-hint`;
+    const nameId = id(`${app.id}-name`);
+    const hintId = id(`${app.id}-hint`);
     const sw = h(
       "button",
       {
@@ -254,8 +259,8 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
   const order = ["home", "demo", "blog", "hf", "github", "linkedin"] as const;
   const about = h(
     "section",
-    { class: "section about", "aria-labelledby": "about-h" },
-    h("h2", { id: "about-h" }, t("sectionAbout")),
+    { class: "section about", "aria-labelledby": id("about") },
+    h("h2", { id: id("about") }, t("sectionAbout")),
     h("p", { class: "about-tagline" }, t("aboutTagline")),
     h(
       "ul",
@@ -277,14 +282,14 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     header,
     h(
       "section",
-      { class: "section", "aria-labelledby": "apps-h" },
-      h("h2", { id: "apps-h" }, t("sectionApps")),
+      { class: "section", "aria-labelledby": id("apps") },
+      h("h2", { id: id("apps") }, t("sectionApps")),
       appList,
     ),
     h(
       "section",
-      { class: "section model", "aria-labelledby": "model-h" },
-      h("h2", { id: "model-h" }, t("sectionModel")),
+      { class: "section model", "aria-labelledby": id("model") },
+      h("h2", { id: id("model") }, t("sectionModel")),
       modelBody,
       gpuRow,
       h("p", { class: "note" }, t("modelNote")),

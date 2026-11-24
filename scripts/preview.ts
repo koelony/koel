@@ -1,0 +1,40 @@
+/**
+ * Writes preview/popup-states.html: every popup state (see preview/src/grid.ts) in one file that
+ * opens from disk with no server, since the script, the CSS and the fonts are all inlined.
+ *
+ *   bun run preview
+ */
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { build } from "vite";
+
+const root = resolve(import.meta.dir, "..");
+const tmp = join(root, "node_modules/.koel-preview");
+
+await build({
+  root,
+  publicDir: false,
+  logLevel: "warn",
+  build: {
+    outDir: tmp,
+    emptyOutDir: true,
+    target: "chrome120",
+    assetsInlineLimit: 50_000_000,
+    lib: {
+      entry: join(root, "preview/src/grid.ts"),
+      formats: ["iife"],
+      name: "koelPreview",
+      fileName: () => "grid.js",
+    },
+  },
+});
+
+const js = readFileSync(join(tmp, "grid.js"), "utf8");
+const shell = readFileSync(join(root, "preview/src/index.html"), "utf8");
+// A literal </script> inside the bundle would end the tag early.
+const html = shell
+  .replace("<!--style-->", "")
+  .replace("<!--script-->", () => `<script>${js.replaceAll("</script", "<\\/script")}</script>`);
+writeFileSync(join(root, "preview/popup-states.html"), html);
+rmSync(tmp, { recursive: true, force: true });
+console.log(`wrote preview/popup-states.html (${Math.round(html.length / 1024)} kB)`);
