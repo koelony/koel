@@ -1,0 +1,60 @@
+/*
+ * The popup's stylesheet: Tailwind 4 on the Koelony tokens. tokens.css holds the values (light and
+ * dark, or pinned with data-theme); theme.css maps them to utilities (bg-paper, text-ink-2,
+ * border-hair, font-display …). Components style themselves with utilities; only what utilities
+ * cannot say lives here.
+ */
+@import "tailwindcss";
+@import "../brand/tokens.css";
+@import "../brand/theme.css";
+
+/* Chiron GoRound TC (SIL OFL 1.1), cut to Koel's copy by `bun run fonts`. */
+@font-face {
+  font-family: "Chiron GoRound TC";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/goround-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Chiron GoRound TC";
+  font-weight: 900;
+  font-display: swap;
+  src: url("../fonts/goround-900.woff2") format("woff2");
+}
+
+@theme {
+  /* The status dot while something is in progress. */
+  --animate-koel-pulse: koel-pulse 1.2s ease-in-out infinite;
+  @keyframes koel-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: var(--paper);
+  }
+  ::selection {
+    background: var(--slate);
+    color: var(--on-slate);
+  }
+  :focus-visible {
+    outline: 3px solid var(--slate);
+    outline-offset: 2px;
+  }
+  /* Links: a thin underline set off the baseline that thickens on hover, as on the sites. */
+  a {
+    color: var(--slate);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.22em;
+  }
+  a:hover {
+    color: var(--slate-deep);
+    text-decoration-thickness: 0.16em;
+  }
+}

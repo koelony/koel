@@ -1,0 +1,28 @@
+/* Generated from the Koelony brand tokens. Do not edit by hand: it is overwritten. */
+/* Import after tailwindcss and tokens.css: bg-paper, text-ink-2, border-line, font-display … */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-soft: var(--soft);
+  --color-mid: var(--mid);
+  --color-hair: var(--hair);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-slate: var(--slate);
+  --color-slate-deep: var(--slate-deep);
+  --color-slate-soft: var(--slate-soft);
+  --color-on-slate: var(--on-slate);
+  --color-logo-ink: var(--logo-ink);
+  --color-btn-red: var(--btn-red);
+  --color-btn-red-deep: var(--btn-red-deep);
+  --color-btn-red-deeper: var(--btn-red-deeper);
+  --color-on-red: var(--on-red);
+  --color-eye: var(--eye);
+  --color-red-text: var(--red-text);
+  --color-sky-bird: var(--sky-bird);
+  --font-display: var(--display);
+  --font-sans: var(--text);
+}
