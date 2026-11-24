@@ -5,6 +5,8 @@
  * An offscreen document gets chrome.runtime and nothing else, so it cannot write chrome.storage:
  * it posts every state change to the service worker, which stores it for the popup.
  */
+
+import { log, warn } from "../shared/log";
 import type { OffscreenRequest, StateReport, TranscribeResult } from "../shared/messages";
 import { ABSENT, type ModelState } from "../shared/model";
 import { pcm16Base64ToFloat } from "../shared/pcm";
@@ -39,6 +41,7 @@ async function runDownload(ctrl: AbortController): Promise<void> {
       const have = await cachedBytes().catch(() => null);
       report(have && have.done > 0 ? { status: "error", message: "", ...have } : ABSENT);
     } else {
+      warn("offscreen", "download failed:", e);
       const have = await cachedBytes().catch(() => null);
       report({ status: "error", message: e instanceof Error ? e.message : String(e), ...have });
     }
@@ -63,9 +66,15 @@ async function transcribe(pcm16: string): Promise<TranscribeResult> {
   if ((await verify()).status !== "ready") return { ok: false, error: "no-model" };
   engine ??= new OrtWorkerEngine();
   try {
+    const t0 = performance.now();
     const r = await engine.transcribe(pcm16Base64ToFloat(pcm16));
+    log(
+      "offscreen",
+      `${r.seconds.toFixed(1)} s of audio in ${((performance.now() - t0) / 1000).toFixed(1)} s`,
+    );
     return { ok: true, ...r };
   } catch (e) {
+    warn("offscreen", "transcription failed:", e);
     const code = e instanceof EngineError ? e.code : "failed";
     return { ok: false, error: code, detail: e instanceof Error ? e.message : String(e) };
   }

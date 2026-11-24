@@ -40,6 +40,7 @@ HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<voi
   if (!capture) return play.call(this);
   const { id, timer } = capture;
   capture = null;
+  console.info("[Koel main] caught play() for", this.currentSrc || this.src || "(no src)");
   clearTimeout(timer);
   const wasMuted = this.muted;
   this.muted = true;
@@ -67,6 +68,7 @@ window.addEventListener("message", (e: MessageEvent<CaptureRequest>) => {
   const timer = window.setTimeout(() => {
     if (capture?.id !== id) return;
     capture = null;
+    console.warn("[Koel main] no audio element started playing within 10 s");
     reply({ source: FROM_MAIN, type: "no-audio", id, reason: "timeout" });
   }, 10_000);
   capture = { id, timer };

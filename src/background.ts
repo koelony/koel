@@ -38,6 +38,9 @@ chrome.runtime.onMessage.addListener((msg: Incoming, _sender, sendResponse) => {
     await ensureOffscreen();
     const forward: OffscreenRequest = { ...msg, target: "offscreen" };
     sendResponse(await chrome.runtime.sendMessage(forward));
-  })().catch((e) => sendResponse({ ok: false, error: "failed", detail: String(e) }));
+  })().catch((e) => {
+    console.warn("[Koel sw] could not reach the offscreen document:", e);
+    sendResponse({ ok: false, error: "failed", detail: String(e) });
+  });
   return true; // answers asynchronously
 });
