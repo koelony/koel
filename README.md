@@ -51,7 +51,7 @@ WhatsApp tab.
 |---|---|
 | `src/manifest.json` | MV3 manifest. The build fills in the version from `package.json` |
 | `src/popup/` | The popup, in React and Tailwind. `Popup.tsx` takes its dependencies (`deps.ts`), so the previews render the same components. `main.tsx` wires it to Chrome. `app.css` loads Tailwind and the Koelony theme |
-| `src/background.ts` | Service worker. Creates the offscreen document and forwards every request to it |
+| `src/background.ts` | Service worker. Opens the offscreen document at startup, forwards every request to it, and sets the toolbar icon for Chrome's light or dark mode (`src/shared/icon.ts`) |
 | `src/offscreen/` | Offscreen document: model download into the Cache API (`download.ts`) and the ASR worker (`asr/`) |
 | `src/offscreen/asr/` | onnxruntime-web on WebGPU: encoder, decoder prefill and step. `engine.ts` is the interface |
 | `src/content/whatsapp.ts` | Finds voice messages, adds the widget, gets the audio, shows the transcript |
@@ -90,7 +90,7 @@ at once.
 |---|---|
 | `storage` | Settings and download state |
 | `unlimitedStorage` | The model is 1.17 GB |
-| `offscreen` | Download and run the model outside the popup, which closes |
+| `offscreen` | Download and run the model outside the popup, which closes; watch the colour scheme for the toolbar icon (a service worker has no `matchMedia`) |
 | `https://demo.koelony.com/*` | Where the model files are downloaded from |
 
 ## Language
