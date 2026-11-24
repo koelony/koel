@@ -54,3 +54,7 @@
   margin: 0;
   color: var(--red-text);
 }
+/* `hidden` must win over the display values above. */
+.koel [hidden] {
+  display: none;
+}
