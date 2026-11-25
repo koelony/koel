@@ -50,9 +50,11 @@ HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<voi
     this.currentTime = 0;
     this.muted = wasMuted;
   };
-  void started.then(stop, stop);
-  void bytesOf(this.currentSrc || this.src).then(
-    (got) =>
+  const stopped = started.then(stop, stop);
+  const src = this.currentSrc || this.src;
+  // Wait for pause/unmute to settle before replying so the next queued capture sees a clean player.
+  void Promise.all([stopped, bytesOf(src)]).then(
+    ([, got]) =>
       got
         ? reply({ source: FROM_MAIN, type: "audio", id, ...got }, [got.data])
         : reply({ source: FROM_MAIN, type: "no-audio", id, reason: "not a blob" }),
@@ -63,7 +65,10 @@ HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<voi
 
 window.addEventListener("message", (e: MessageEvent<CaptureRequest>) => {
   if (e.source !== window || e.data?.source !== TO_MAIN || e.data.type !== "capture") return;
-  if (capture) clearTimeout(capture.timer);
+  if (capture) {
+    clearTimeout(capture.timer);
+    reply({ source: FROM_MAIN, type: "no-audio", id: capture.id, reason: "superseded" });
+  }
   const id = e.data.id;
   const timer = window.setTimeout(() => {
     if (capture?.id !== id) return;

@@ -13,32 +13,18 @@ import { log, warn } from "../shared/log";
 import { send, type TranscribeResult } from "../shared/messages";
 import { floatToPcm16Base64 } from "../shared/pcm";
 import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
-import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
+import { createAudioCapturer } from "./capture";
 import { findVoiceMessages, playButtonIn, SELECTORS } from "./whatsapp-dom";
 import { HOST_TAG, mountWidget, restoreWhatsApp } from "./widget";
 
 // ---------------- audio from the main world ----------------
 
-let seq = 0;
-function captureAudio(press: () => void): Promise<CaptureResult> {
-  const id = ++seq;
-  return new Promise((resolve) => {
-    const onMessage = (e: MessageEvent<CaptureResult>) => {
-      if (e.source !== window || e.data?.source !== FROM_MAIN || e.data.id !== id) return;
-      window.removeEventListener("message", onMessage);
-      resolve(e.data);
-    };
-    window.addEventListener("message", onMessage);
-    const req: CaptureRequest = { source: TO_MAIN, type: "capture", id };
-    window.postMessage(req, location.origin);
-    press();
-  });
-}
+const captureAudio = createAudioCapturer(window, location.origin);
 
 async function transcribeFrom(
-  button: HTMLElement,
+  getButton: () => HTMLElement,
 ): Promise<TranscribeResult | { ok: false; error: "no-audio" }> {
-  const got = await captureAudio(() => button.click());
+  const got = await captureAudio(() => getButton().click());
   if (got.type !== "audio") {
     warn("whatsapp", "no audio from the main-world helper:", got.reason);
     return { ok: false, error: "no-audio" };
@@ -69,8 +55,8 @@ function decorate(scope: ParentNode): void {
   for (const { message, button, anchor, duration } of findVoiceMessages(scope, done)) {
     const meta = message.querySelector<HTMLElement>(SELECTORS.meta);
     mountWidget({ anchor, duration, meta }, () =>
-      // WhatsApp may have re-rendered the button (play → pause) since; take the current one.
-      transcribeFrom((button.isConnected ? button : playButtonIn(message)) ?? button),
+      // WhatsApp may have re-rendered the button (play → pause) while queued; resolve it at capture time.
+      transcribeFrom(() => (button.isConnected ? button : playButtonIn(message)) ?? button),
     );
     decorated++;
   }

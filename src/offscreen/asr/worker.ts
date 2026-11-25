@@ -7,6 +7,7 @@
  * the inference unchanged. Differences: WebGPU only (no WASM fallback), files from Koel's cache.
  */
 import * as ort from "onnxruntime-web/webgpu";
+import { createQueue } from "../../shared/queue";
 import { fetchManifest, type ModelManifest, readFile } from "../download";
 import {
   type AddedToken,
@@ -171,9 +172,16 @@ async function transcribeChunk(m: Model, wav: Float32Array): Promise<number[]> {
   return out;
 }
 
+async function ensureModel(): Promise<Model> {
+  model ??= load().catch((err) => {
+    model = null;
+    throw err;
+  });
+  return model;
+}
+
 async function transcribe(wav: Float32Array): Promise<string> {
-  model ??= load();
-  const m = await model;
+  const m = await ensureModel();
   const texts: string[] = [];
   for (const chunk of splitChunks(normalizePeak(wav))) {
     const tokens = await transcribeChunk(m, chunk);
@@ -183,26 +191,27 @@ async function transcribe(wav: Float32Array): Promise<string> {
 }
 
 const post = (msg: WorkerResponse) => self.postMessage(msg);
+const enqueue = createQueue();
 
-self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
+self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const req = e.data;
-  const t0 = performance.now();
-  try {
-    if (req.type === "load") {
-      model ??= load();
-      await model;
-      post({ id: req.id, type: "loaded", seconds: (performance.now() - t0) / 1000 });
-    } else {
-      const text = await transcribe(req.wav);
-      post({ id: req.id, type: "result", text, seconds: req.wav.length / SR });
+  void enqueue(async () => {
+    const t0 = performance.now();
+    try {
+      if (req.type === "load") {
+        await ensureModel();
+        post({ id: req.id, type: "loaded", seconds: (performance.now() - t0) / 1000 });
+      } else {
+        const text = await transcribe(req.wav);
+        post({ id: req.id, type: "result", text, seconds: req.wav.length / SR });
+      }
+    } catch (err) {
+      post({
+        id: req.id,
+        type: "error",
+        code: err instanceof NoWebGpu ? "no-webgpu" : "failed",
+        message: err instanceof Error ? err.message : String(err),
+      });
     }
-  } catch (err) {
-    if (err instanceof NoWebGpu) model = null;
-    post({
-      id: req.id,
-      type: "error",
-      code: err instanceof NoWebGpu ? "no-webgpu" : "failed",
-      message: err instanceof Error ? err.message : String(err),
-    });
-  }
+  });
 };
