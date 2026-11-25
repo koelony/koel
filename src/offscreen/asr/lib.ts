@@ -231,11 +231,18 @@ export function logMel(x: Float32Array, melFb: Float32Array): { mel: Float32Arra
 
 // ---------------- chunking (port of split_audio_into_chunks) ----------------
 
-/** Splits at the quietest point near each 30 s mark; pads a too-short last chunk to 0.5 s. */
+/** Splits at the quietest point near each 30 s mark; pads any chunk shorter than 0.5 s. */
 export function splitChunks(wav: Float32Array): Float32Array[] {
   const total = wav.length;
+  if (total === 0) return [];
+  const minLen = MIN_CHUNK_SEC * SR;
   const maxLen = MAX_CHUNK_SEC * SR;
-  if (total <= maxLen) return [wav];
+  if (total <= maxLen) {
+    if (total >= minLen) return [wav];
+    const p = new Float32Array(minLen);
+    p.set(wav);
+    return [p];
+  }
   const expand = 5 * SR;
   const win = Math.max(4, Math.floor(0.1 * SR));
   const out: Float32Array[] = [];

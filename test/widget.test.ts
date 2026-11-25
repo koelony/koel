@@ -27,13 +27,18 @@ beforeEach(() => {
   win.document.body.innerHTML = REAL;
 });
 
-function mount(getText: () => Promise<unknown>) {
+function mount(getText: () => Promise<unknown>, initial?: Parameters<typeof mountWidget>[2]) {
   const [v] = findVoiceMessages(win.document as unknown as ParentNode, () => false);
   const meta = v.message.querySelector<HTMLElement>('[data-testid="msg-meta"]');
-  const action = mountWidget({ anchor: v.anchor, duration: v.duration, meta }, getText as never);
+  const action = mountWidget(
+    { anchor: v.anchor, duration: v.duration, meta },
+    getText as never,
+    initial,
+  );
   const btn = () => action.shadowRoot?.querySelector<HTMLButtonElement>("button.action");
+  const busy = () => action.shadowRoot?.querySelector<HTMLElement>("span.busy");
   const textHost = () => v.message.querySelector<HTMLElement>('koel-transcribe[data-part="text"]');
-  return { v, action, btn, textHost };
+  return { v, action, btn, busy, textHost };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -84,4 +89,51 @@ test("a failure says why below the row and offers 再試", async () => {
     DICTS.zh_HK.errNoModel.message,
   );
   expect(btn()?.textContent).toBe("再試");
+});
+
+test("switching chats or removing the action mid-run does not inject a ghost transcript", async () => {
+  let resolveRun!: (v: unknown) => void;
+  const { action, btn, textHost } = mount(
+    () =>
+      new Promise((r) => {
+        resolveRun = r;
+      }),
+  );
+  btn()?.click();
+  // Simulate undecorate() or chat switch removing the action host while the worker is still running.
+  action.remove();
+  resolveRun({ ok: true, text: "唔應該彈出嚟", seconds: 2, backend: "test" });
+  await settle();
+  expect(textHost()).toBeNull();
+});
+
+test("remounting after switching chats restores a cached transcript or attaches to an in-flight run", async () => {
+  let calls = 0;
+  const restored = mount(
+    async () => {
+      calls++;
+      return { ok: true, text: "should not re-run" };
+    },
+    { transcript: "之前轉好咗嘅內容。" },
+  );
+  expect(restored.textHost()?.shadowRoot?.querySelector("p.text")?.textContent).toBe(
+    "之前轉好咗嘅內容。",
+  );
+  expect(restored.btn()?.textContent).toBe("收埋");
+  expect(calls).toBe(0);
+
+  win.document.body.innerHTML = REAL;
+  let finish!: (v: { ok: true; text: string; seconds: number; backend: string }) => void;
+  const pending = new Promise<{ ok: true; text: string; seconds: number; backend: string }>((r) => {
+    finish = r;
+  });
+  const resumed = mount(async () => ({ ok: false, error: "failed" }), { pending });
+  expect(resumed.busy()?.hidden).toBe(false);
+  expect(resumed.btn()?.hidden).toBe(true);
+  finish({ ok: true, text: "轉完返嚟見到喇。", seconds: 3, backend: "test" });
+  await settle();
+  expect(resumed.textHost()?.shadowRoot?.querySelector("p.text")?.textContent).toBe(
+    "轉完返嚟見到喇。",
+  );
+  expect(resumed.btn()?.textContent).toBe("收埋");
 });

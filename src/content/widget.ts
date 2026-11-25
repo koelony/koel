@@ -106,19 +106,28 @@ function positionedBox(meta: HTMLElement | null): HTMLElement | null {
 }
 
 /** Undo every timestamp Koel has pinned (when Koel is turned off). */
-const unpinAll = new Set<() => void>();
+const unpinAll = new Map<HTMLElement, () => void>();
 export function restoreWhatsApp(): void {
-  for (const undo of unpinAll) undo();
+  for (const undo of unpinAll.values()) undo();
   unpinAll.clear();
 }
 
 type Phase = "idle" | "working" | "shown" | "hidden" | "failed";
 
+/** Restored state when a message remounts after switching chats or scrolling back into view. */
+export type InitialState = {
+  transcript?: string;
+  pending?: ReturnType<GetText>;
+};
+
 /**
  * Adds Koel to one voice message. Returns the action host, which marks the message as done
  * (whatsapp.ts adds it again if WhatsApp re-renders it away).
  */
-export function mountWidget(p: Placement, getText: GetText): HTMLElement {
+export function mountWidget(p: Placement, getText: GetText, initial?: InitialState): HTMLElement {
+  // Drop stale unpin hooks left behind by previous chats / virtualized rows.
+  for (const [el] of unpinAll) if (!el.isConnected) unpinAll.delete(el);
+
   // A stale transcript from before a re-render would sit beside the new one.
   for (const old of p.anchor.parentElement?.querySelectorAll(`${HOST_TAG}[data-part="text"]`) ?? [])
     old.remove();
@@ -205,7 +214,7 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     unpin();
     if (!textShows()) {
       home = offsetFromRow(metaBox);
-      unpinAll.delete(unpin);
+      unpinAll.delete(action.el);
       return;
     }
     if (home === null) return;
@@ -215,25 +224,36 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     const scale = metaBox.getBoundingClientRect().height / (metaBox.offsetHeight || 1) || 1;
     if (cs.bottom !== "auto") metaBox.style.bottom = `${parseFloat(cs.bottom) + drift / scale}px`;
     else metaBox.style.top = `${parseFloat(cs.top) - drift / scale}px`;
-    unpinAll.add(unpin);
+    unpinAll.set(action.el, unpin);
   };
 
   const bubble = p.anchor.parentElement ?? p.anchor;
   let queued = false;
-  new ResizeObserver(() => {
-    if (queued || !action.el.isConnected) return;
+  const ro = new ResizeObserver(() => {
+    if (!action.el.isConnected) {
+      ro.disconnect();
+      unpinAll.delete(action.el);
+      return;
+    }
+    if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
+      if (!action.el.isConnected) {
+        ro.disconnect();
+        unpinAll.delete(action.el);
+        return;
+      }
       pin();
       place();
     });
-  }).observe(bubble);
+  });
+  ro.observe(bubble);
 
   const para = document.createElement("p");
   para.setAttribute("aria-live", "polite");
   text.root.append(para);
-  let transcript = "";
+  let transcript = initial?.transcript ?? "";
 
   const render = (phase: Phase, error?: MessageKey) => {
     sample(action.el, p);
@@ -296,18 +316,20 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     phase = next;
     render(next, error);
   };
-  btn.addEventListener("click", async (e) => {
-    // Keep WhatsApp from treating the click as its own.
-    e.stopPropagation();
-    e.preventDefault();
-    if (phase === "shown") return go("hidden");
-    if (phase === "hidden" && transcript) return go("shown");
+
+  const settleRun = async (work: ReturnType<GetText>) => {
     go("working");
     let res: Awaited<ReturnType<GetText>>;
     try {
-      res = await getText();
+      res = await work;
     } catch {
       res = { ok: false, error: "failed" };
+    }
+    // If the user switched chats or disabled Koel while this ran, do not re-inject a detached/ghost transcript.
+    if (!action.el.isConnected) {
+      ro.disconnect();
+      unpinAll.delete(action.el);
+      return;
     }
     if (res.ok && res.text) {
       transcript = res.text;
@@ -315,8 +337,27 @@ export function mountWidget(p: Placement, getText: GetText): HTMLElement {
     } else {
       go("failed", ERRORS[res.ok ? "failed" : res.error] ?? "errFailed");
     }
+  };
+
+  btn.addEventListener("click", (e) => {
+    // Keep WhatsApp from treating the click as its own.
+    e.stopPropagation();
+    e.preventDefault();
+    if (phase === "working") return;
+    if (phase === "shown") return go("hidden");
+    if (phase === "hidden" && transcript) return go("shown");
+    void settleRun(getText());
   });
 
-  go("idle");
+  // Place the action host into the message before any initial render so textAfter().after(text.el)
+  // always has a connected anchor when restoring a cached transcript.
+  place();
+  if (initial?.transcript) {
+    go("shown");
+  } else if (initial?.pending) {
+    void settleRun(initial.pending);
+  } else {
+    go("idle");
+  }
   return action.el;
 }

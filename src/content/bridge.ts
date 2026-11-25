@@ -5,8 +5,14 @@
 export const TO_MAIN = "koel:to-main";
 export const FROM_MAIN = "koel:from-main";
 
-/** Isolated → main: catch the audio of the next voice message that starts to play. */
-export type CaptureRequest = { source: typeof TO_MAIN; type: "capture"; id: number };
+/** Isolated → main: catch the audio of the next voice message that starts to play (or the one already playing). */
+export type CaptureRequest = {
+  source: typeof TO_MAIN;
+  type: "capture";
+  id: number;
+  /** When the message is already playing, read its active audio element without pausing it. */
+  preferPlaying?: boolean;
+};
 
 /** Main → isolated: the audio file's bytes, or why there are none. */
 export type CaptureResult =

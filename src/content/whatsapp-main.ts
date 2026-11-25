@@ -12,7 +12,7 @@
 import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
 
 const blobs = new Map<string, Blob>();
-const KEEP = 50;
+const KEEP = 200;
 
 const createObjectURL = URL.createObjectURL.bind(URL);
 URL.createObjectURL = (obj: Blob | MediaSource): string => {
@@ -25,6 +25,7 @@ URL.createObjectURL = (obj: Blob | MediaSource): string => {
 };
 
 let capture: { id: number; timer: number } | null = null;
+let lastPlaying: HTMLMediaElement | null = null;
 
 const reply = (msg: CaptureResult, transfer: Transferable[] = []) =>
   window.postMessage(msg, location.origin, transfer);
@@ -37,7 +38,10 @@ async function bytesOf(src: string): Promise<{ data: ArrayBuffer; mime: string }
 
 const play = HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<void> {
-  if (!capture) return play.call(this);
+  if (!capture) {
+    lastPlaying = this;
+    return play.call(this);
+  }
   const { id, timer } = capture;
   capture = null;
   console.info("[Koel main] caught play() for", this.currentSrc || this.src || "(no src)");
@@ -68,8 +72,24 @@ window.addEventListener("message", (e: MessageEvent<CaptureRequest>) => {
   if (capture) {
     clearTimeout(capture.timer);
     reply({ source: FROM_MAIN, type: "no-audio", id: capture.id, reason: "superseded" });
+    capture = null;
   }
   const id = e.data.id;
+  if (e.data.preferPlaying) {
+    const src = lastPlaying && !lastPlaying.paused ? lastPlaying.currentSrc || lastPlaying.src : "";
+    if (src) {
+      void bytesOf(src).then(
+        (got) =>
+          got
+            ? reply({ source: FROM_MAIN, type: "audio", id, ...got }, [got.data])
+            : reply({ source: FROM_MAIN, type: "no-audio", id, reason: "not-playing" }),
+        (err) => reply({ source: FROM_MAIN, type: "no-audio", id, reason: String(err) }),
+      );
+    } else {
+      reply({ source: FROM_MAIN, type: "no-audio", id, reason: "not-playing" });
+    }
+    return;
+  }
   const timer = window.setTimeout(() => {
     if (capture?.id !== id) return;
     capture = null;

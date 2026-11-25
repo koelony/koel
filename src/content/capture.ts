@@ -13,6 +13,13 @@ export type CaptureTarget = Pick<
   "addEventListener" | "removeEventListener" | "postMessage"
 >;
 
+export type CaptureOptions = {
+  /** Checked right when this capture reaches the head of the queue; false skips arming main world. */
+  ready?: () => boolean;
+  /** Ask main world to read the currently playing audio element without clicking pause. */
+  preferPlaying?: boolean;
+};
+
 /** Slightly longer than whatsapp-main.ts's 10 s timeout, so a missing main-world script cannot stall the queue. */
 const DEFAULT_TIMEOUT_MS = 12_000;
 
@@ -24,11 +31,15 @@ export function createAudioCapturer(
   const enqueue = createQueue();
   let seq = 0;
 
-  return function captureAudio(press: () => void): Promise<CaptureResult> {
+  return function captureAudio(press: () => void, opts?: CaptureOptions): Promise<CaptureResult> {
     return enqueue(
       () =>
         new Promise<CaptureResult>((resolve) => {
           const id = ++seq;
+          if (opts?.ready && !opts.ready()) {
+            resolve({ source: FROM_MAIN, type: "no-audio", id, reason: "detached" });
+            return;
+          }
           let settled = false;
           const finish = (result: CaptureResult) => {
             if (settled) return;
@@ -45,7 +56,12 @@ export function createAudioCapturer(
             finish({ source: FROM_MAIN, type: "no-audio", id, reason: "timeout" });
           }, timeoutMs);
           win.addEventListener("message", onMessage);
-          const req: CaptureRequest = { source: TO_MAIN, type: "capture", id };
+          const req: CaptureRequest = {
+            source: TO_MAIN,
+            type: "capture",
+            id,
+            ...(opts?.preferPlaying ? { preferPlaying: true } : {}),
+          };
           win.postMessage(req, origin);
           try {
             press();

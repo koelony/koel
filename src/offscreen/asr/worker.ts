@@ -127,49 +127,58 @@ async function transcribeChunk(m: Model, wav: Float32Array): Promise<number[]> {
   const { mel, T } = logMel(wav, m.melFb);
   const enc = await m.encoder.run({ mel: new ort.Tensor("float32", mel, [1, NMEL, T]) });
   const af = enc.audio_features;
-  const A = af.dims[1];
-  const ids = [
-    ...m.wp.prompt_prefix_ids,
-    ...new Array<number>(A).fill(m.wp.audio_pad_id),
-    ...m.wp.prompt_suffix_ids,
-  ];
-  const pos = BigInt64Array.from(ids.map((_, i) => BigInt(i)));
-  const r = await m.init.run({
-    inputs_embeds: new ort.Tensor("float32", embedRows(m.emb, ids), [1, ids.length, HIDDEN]),
-    position_ids: new ort.Tensor("int64", pos, [1, ids.length]),
-    audio_features: af,
-    audio_offset: new ort.Tensor(
-      "int64",
-      BigInt64Array.from([BigInt(m.wp.prompt_prefix_ids.length)]),
-      [1],
-    ),
-  });
-  af.dispose();
-  let next = argmax(r.logits.data as Float32Array);
-  r.logits.dispose();
+  let r: ort.InferenceSession.OnnxValueMapType;
+  let idsLen: number;
+  try {
+    const A = af.dims[1];
+    const ids = [
+      ...m.wp.prompt_prefix_ids,
+      ...new Array<number>(A).fill(m.wp.audio_pad_id),
+      ...m.wp.prompt_suffix_ids,
+    ];
+    idsLen = ids.length;
+    const pos = BigInt64Array.from(ids.map((_, i) => BigInt(i)));
+    r = await m.init.run({
+      inputs_embeds: new ort.Tensor("float32", embedRows(m.emb, ids), [1, ids.length, HIDDEN]),
+      position_ids: new ort.Tensor("int64", pos, [1, ids.length]),
+      audio_features: af,
+      audio_offset: new ort.Tensor(
+        "int64",
+        BigInt64Array.from([BigInt(m.wp.prompt_prefix_ids.length)]),
+        [1],
+      ),
+    });
+  } finally {
+    af.dispose();
+  }
   let pk = r.present_keys;
   let pv = r.present_values;
-  let p = ids.length;
-  const out: number[] = [];
-  while (!EOS.has(next) && out.length < MAX_NEW_TOKENS) {
-    out.push(next);
-    const rr = await m.step.run({
-      input_embeds: new ort.Tensor("float32", embedRows(m.emb, [next]), [1, 1, HIDDEN]),
-      position_ids: new ort.Tensor("int64", BigInt64Array.from([BigInt(p)]), [1, 1]),
-      past_keys: pk,
-      past_values: pv,
-    });
+  try {
+    let next = argmax(r.logits.data as Float32Array);
+    r.logits.dispose();
+    let p = idsLen;
+    const out: number[] = [];
+    while (!EOS.has(next) && out.length < MAX_NEW_TOKENS) {
+      out.push(next);
+      const rr = await m.step.run({
+        input_embeds: new ort.Tensor("float32", embedRows(m.emb, [next]), [1, 1, HIDDEN]),
+        position_ids: new ort.Tensor("int64", BigInt64Array.from([BigInt(p)]), [1, 1]),
+        past_keys: pk,
+        past_values: pv,
+      });
+      pk.dispose();
+      pv.dispose();
+      pk = rr.present_keys;
+      pv = rr.present_values;
+      next = argmax(rr.logits.data as Float32Array);
+      rr.logits.dispose();
+      p++;
+    }
+    return out;
+  } finally {
     pk.dispose();
     pv.dispose();
-    pk = rr.present_keys;
-    pv = rr.present_values;
-    next = argmax(rr.logits.data as Float32Array);
-    rr.logits.dispose();
-    p++;
   }
-  pk.dispose();
-  pv.dispose();
-  return out;
 }
 
 async function ensureModel(): Promise<Model> {

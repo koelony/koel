@@ -72,6 +72,22 @@ export function playButtonIn(scope: ParentNode): HTMLElement | null {
   return null;
 }
 
+/** True when the voice message's button is currently showing a pause icon (already playing). */
+export function isPauseButton(button: Element): boolean {
+  for (const title of button.querySelectorAll("svg > title")) {
+    if (/^ic-pause(-filled)?$/.test(title.textContent?.trim() ?? "")) return true;
+  }
+  return (
+    button.querySelector('span[data-icon="audio-pause"], span[data-icon="ptt-pause"]') !== null
+  );
+}
+
+/** WhatsApp's stable per-message id on the wrapper or its row ancestor, when present. */
+export function messageIdOf(message: Element): string | null {
+  const id = message.closest("[data-id]")?.getAttribute("data-id")?.trim();
+  return id || null;
+}
+
 /** The nearest ancestor of the button that also holds the slider: the player's row. */
 function playerOf(button: Element, message: Element): Element | null {
   let el: Element | null = button.parentElement;

@@ -12,6 +12,13 @@ test("audio under 30 s is one chunk; longer audio splits near each 30 s mark", (
   expect(chunks.at(-1)?.length).toBeGreaterThanOrEqual(MIN_CHUNK_SEC * SR);
 });
 
+test("empty audio produces no chunks and sub-0.5 s audio pads to MIN_CHUNK_SEC", () => {
+  expect(splitChunks(new Float32Array(0))).toEqual([]);
+  const tiny = splitChunks(new Float32Array(1600));
+  expect(tiny).toHaveLength(1);
+  expect(tiny[0].length).toBe(MIN_CHUNK_SEC * SR);
+});
+
 test("PCM survives the trip through a message", () => {
   const wav = new Float32Array(16000).map((_, i) => Math.sin(i / 10) * 0.8);
   const back = pcm16Base64ToFloat(floatToPcm16Base64(wav));

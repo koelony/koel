@@ -7,6 +7,7 @@ class FakeWindow implements CaptureTarget {
   activeCaptureId: number | null = null;
   overwrites = 0;
   receivedIds: number[] = [];
+  requests: CaptureRequest[] = [];
 
   addEventListener(_type: string, fn: EventListenerOrEventListenerObject): void {
     this.listeners.add(fn as (e: MessageEvent<CaptureResult>) => void);
@@ -21,6 +22,7 @@ class FakeWindow implements CaptureTarget {
     if (this.activeCaptureId !== null) this.overwrites++;
     this.activeCaptureId = data.id;
     this.receivedIds.push(data.id);
+    this.requests.push(data);
   }
 
   emitAudio(label: string): void {
@@ -90,4 +92,49 @@ test("a timed-out or throwing capture does not stall the rest of the queue", asy
   expect(r2.type).toBe("no-audio");
   expect(r3.type).toBe("audio");
   if (r3.type === "audio") expect(new TextDecoder().decode(r3.data)).toBe("audio-3");
+});
+
+test("switching chats while queued skips detached items without arming main world", async () => {
+  const win = new FakeWindow();
+  const captureAudio = createAudioCapturer(win, "https://web.whatsapp.com", 500);
+  let msg2Connected = true;
+  let pressed2 = false;
+
+  const p1 = captureAudio(() => {
+    // User switches chats before msg 2 reaches the head of the queue.
+    msg2Connected = false;
+    setTimeout(() => win.emitAudio("chat-a-1"), 10);
+  });
+  const p2 = captureAudio(
+    () => {
+      pressed2 = true;
+    },
+    { ready: () => msg2Connected },
+  );
+  const p3 = captureAudio(() => {
+    setTimeout(() => win.emitAudio("chat-b-1"), 5);
+  });
+
+  const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+  expect(pressed2).toBe(false);
+  expect(r1.type).toBe("audio");
+  expect(r2).toMatchObject({ type: "no-audio", reason: "detached" });
+  expect(r3.type).toBe("audio");
+  // Main world was only armed for msg 1 and msg 3, never for detached msg 2.
+  expect(win.receivedIds).toEqual([1, 3]);
+});
+
+test("preferPlaying forwards the non-interrupting flag to main world", async () => {
+  const win = new FakeWindow();
+  const captureAudio = createAudioCapturer(win, "https://web.whatsapp.com", 500);
+
+  const p = captureAudio(
+    () => {
+      queueMicrotask(() => win.emitAudio("live-audio"));
+    },
+    { preferPlaying: true },
+  );
+  const res = await p;
+  expect(res.type).toBe("audio");
+  expect(win.requests[0]?.preferPlaying).toBe(true);
 });
