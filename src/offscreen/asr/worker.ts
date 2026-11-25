@@ -117,10 +117,19 @@ async function load(): Promise<Model> {
     externalData: [{ path: "decoder_weights.data", data: await file("decoder_weights.data") }],
     preferredOutputLocation: { present_keys: "gpu-buffer", present_values: "gpu-buffer" },
   };
-  const encoder = await ort.InferenceSession.create(await file("encoder.onnx"), base);
-  const init = await ort.InferenceSession.create(await file("decoder_init.onnx"), decoder);
-  const step = await ort.InferenceSession.create(await file("decoder_step.onnx"), decoder);
-  return { encoder, init, step, wp: cfg.web_package, emb, melFb, vocabInv, added };
+  const sessions: ort.InferenceSession[] = [];
+  try {
+    const encoder = await ort.InferenceSession.create(await file("encoder.onnx"), base);
+    sessions.push(encoder);
+    const init = await ort.InferenceSession.create(await file("decoder_init.onnx"), decoder);
+    sessions.push(init);
+    const step = await ort.InferenceSession.create(await file("decoder_step.onnx"), decoder);
+    return { encoder, init, step, wp: cfg.web_package, emb, melFb, vocabInv, added };
+  } catch (error) {
+    // ONNX retains sessions until release(), even if initialization of the next session fails.
+    await Promise.allSettled(sessions.map((session) => session.release()));
+    throw error;
+  }
 }
 
 async function transcribeChunk(m: Model, wav: Float32Array): Promise<number[]> {
