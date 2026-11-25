@@ -56,10 +56,37 @@ button.action:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.busy::after {
-  display: inline-block;
-  width: 1em;
+.busy {
+  gap: 6px;
+}
+.progress {
+  position: relative;
+  width: 34px;
+  height: 3px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 23%, transparent);
+}
+.progress::after {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  border-radius: inherit;
+  background: currentColor;
+  animation: progress-loop 1.2s ease-in-out infinite alternate;
   content: "";
+}
+@keyframes progress-loop {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress::after {
+    inset-inline-start: 25%;
+    animation: none;
+  }
 }
 
 /* ---------- The transcript ---------- */

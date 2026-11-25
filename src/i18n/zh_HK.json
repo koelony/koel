@@ -46,6 +46,10 @@
 
   "transcribe": { "message": "轉文字" },
   "transcribing": { "message": "轉緊文字…" },
+  "queuedPosition": {
+    "message": "排隊中 ($POSITION$)",
+    "placeholders": { "position": { "content": "$1" } }
+  },
   "hideTranscript": { "message": "收埋" },
   "retry": { "message": "再試" },
   "copy": { "message": "複製" },

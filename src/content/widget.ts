@@ -19,6 +19,7 @@
 import { chromeT, type MessageKey } from "../i18n";
 import type { TranscribeResult } from "../shared/messages";
 import { actionSpot } from "./placement";
+import type { QueuedWork } from "./transcription-queue";
 import widgetCss from "./widget.css?inline";
 
 export const HOST_TAG = "koel-transcribe";
@@ -35,7 +36,8 @@ const GLYPH_RETRY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="
 const GLYPH_COPY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`;
 const GLYPH_DONE = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
-export type GetText = () => Promise<TranscribeResult | { ok: false; error: "no-audio" }>;
+type Result = TranscribeResult | { ok: false; error: "no-audio" };
+export type GetText = () => Promise<Result> | QueuedWork<Result>;
 
 /** Where the widget goes, from the detector (whatsapp-dom.ts). */
 export type Placement = {
@@ -138,7 +140,14 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   btn.className = "action";
   const busy = document.createElement("span");
   busy.className = "action busy";
-  busy.setAttribute("role", "status");
+  const busyLabel = document.createElement("span");
+  busyLabel.id = "koel-status";
+  busyLabel.setAttribute("role", "status");
+  const progress = document.createElement("span");
+  progress.className = "progress";
+  progress.setAttribute("role", "progressbar");
+  progress.setAttribute("aria-labelledby", busyLabel.id);
+  busy.append(busyLabel, progress);
   action.root.append(btn, busy);
 
   const text = host("text");
@@ -229,9 +238,11 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
 
   const bubble = p.anchor.parentElement ?? p.anchor;
   let queued = false;
+  let unsubscribeProgress: (() => void) | undefined;
   const ro = new ResizeObserver(() => {
     if (!action.el.isConnected) {
       ro.disconnect();
+      unsubscribeProgress?.();
       unpinAll.delete(action.el);
       return;
     }
@@ -241,6 +252,7 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
       queued = false;
       if (!action.el.isConnected) {
         ro.disconnect();
+        unsubscribeProgress?.();
         unpinAll.delete(action.el);
         return;
       }
@@ -255,11 +267,17 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   text.root.append(para);
   let transcript = initial?.transcript ?? "";
 
+  const showPosition = (position: number) => {
+    busyLabel.textContent =
+      position > 0 ? chromeT("queuedPosition", [String(position)]) : chromeT("transcribing");
+    progress.hidden = position > 0;
+  };
+
   const render = (phase: Phase, error?: MessageKey) => {
     sample(action.el, p);
     btn.hidden = phase === "working";
     busy.hidden = phase !== "working";
-    busy.textContent = chromeT("transcribing");
+
     const label =
       phase === "shown"
         ? chromeT("hideTranscript")
@@ -318,12 +336,23 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   };
 
   const settleRun = async (work: ReturnType<GetText>) => {
+    showPosition(0);
     go("working");
-    let res: Awaited<ReturnType<GetText>>;
+    let res: Result;
     try {
-      res = await work;
+      if ("result" in work) {
+        unsubscribeProgress = work.subscribe((position) => {
+          if (!action.el.isConnected) return;
+          showPosition(position);
+          place();
+        });
+      }
+      res = await ("result" in work ? work.result : work);
     } catch {
       res = { ok: false, error: "failed" };
+    } finally {
+      unsubscribeProgress?.();
+      unsubscribeProgress = undefined;
     }
     // If the user switched chats or disabled Koel while this ran, do not re-inject a detached/ghost transcript.
     if (!action.el.isConnected) {

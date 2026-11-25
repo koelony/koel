@@ -2,7 +2,8 @@ import { beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
-import { DICTS } from "../src/i18n";
+import type { GetText } from "../src/content/widget";
+import { DICTS, fromDict } from "../src/i18n";
 
 const REAL = readFileSync(join(import.meta.dir, "fixtures/whatsapp-voice-message.html"), "utf8");
 
@@ -15,8 +16,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
   chrome: {
     i18n: {
-      getMessage: (k: string) =>
-        (DICTS.zh_HK as Record<string, { message: string }>)[k]?.message ?? "",
+      getMessage: fromDict(DICTS.zh_HK),
     },
   },
 });
@@ -27,7 +27,10 @@ beforeEach(() => {
   win.document.body.innerHTML = REAL;
 });
 
-function mount(getText: () => Promise<unknown>, initial?: Parameters<typeof mountWidget>[2]) {
+function mount(
+  getText: () => Promise<unknown> | ReturnType<GetText>,
+  initial?: Parameters<typeof mountWidget>[2],
+) {
   const [v] = findVoiceMessages(win.document as unknown as ParentNode, () => false);
   const meta = v.message.querySelector<HTMLElement>('[data-testid="msg-meta"]');
   const action = mountWidget(
@@ -37,11 +40,43 @@ function mount(getText: () => Promise<unknown>, initial?: Parameters<typeof moun
   );
   const btn = () => action.shadowRoot?.querySelector<HTMLButtonElement>("button.action");
   const busy = () => action.shadowRoot?.querySelector<HTMLElement>("span.busy");
+  const progress = () => action.shadowRoot?.querySelector<HTMLElement>('[role="progressbar"]');
   const textHost = () => v.message.querySelector<HTMLElement>('koel-transcribe[data-part="text"]');
-  return { v, action, btn, busy, textHost };
+  return { v, action, btn, busy, progress, textHost };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
+
+test("the widget shows queue position while waiting and a progress bar while active", async () => {
+  let notify!: (position: number) => void;
+  let finish!: (value: { ok: false; error: "no-model" }) => void;
+  let subscribed = true;
+  const pending = {
+    result: new Promise<{ ok: false; error: "no-model" }>((resolve) => {
+      finish = resolve;
+    }),
+    subscribe(listener: (position: number) => void) {
+      notify = listener;
+      listener(2);
+      return () => {
+        subscribed = false;
+      };
+    },
+  };
+  const { btn, busy, progress } = mount(() => pending);
+  btn()?.click();
+  expect(busy()?.textContent).toBe("排隊中 (2)");
+  expect(progress()?.hidden).toBe(true);
+  notify(1);
+  expect(busy()?.textContent).toBe("排隊中 (1)");
+  notify(0);
+  expect(busy()?.textContent).toBe("轉緊文字…");
+  expect(progress()?.hidden).toBe(false);
+  finish({ ok: false, error: "no-model" });
+  await settle();
+  expect(busy()?.hidden).toBe(true);
+  expect(subscribed).toBe(false);
+});
 
 // happy-dom has no layout, so nothing can be measured: the action takes its fallback place, its
 // own line below the audio row. Placement on the duration's line is tested in placement.test.ts
