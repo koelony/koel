@@ -47,6 +47,8 @@ and the loopback permission from `dist/`.
 
 It is not part of CI, because of the download and WebGPU. Run `bunx playwright install chromium`
 once first. `bun run e2e -- --popup` stops after step 1.
+If the remote fixture is unavailable, set `KOEL_E2E_CLIP` to `web/test/wav/00.wav` in a local
+checkout of the model repository.
 
 ### Load unpacked
 

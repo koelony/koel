@@ -33,6 +33,19 @@ const EXPECTED =
 const popupOnly = process.argv.includes("--popup");
 const blockHf = process.argv.includes("--block-hf");
 
+/** Read the fixture before spending time and disk space downloading the model. */
+async function loadClip() {
+  if (process.env.KOEL_E2E_CLIP) return readFileSync(process.env.KOEL_E2E_CLIP);
+  const response = await fetch(CLIP);
+  if (!response.ok)
+    throw new Error(
+      `Test clip returned HTTP ${response.status}. Set KOEL_E2E_CLIP to web/test/wav/00.wav from the model repository.`,
+    );
+  return Buffer.from(await response.arrayBuffer());
+}
+
+const clip = popupOnly ? null : await loadClip();
+
 /** The model status line, its parts joined by spaces ("Ready 1.17 GB"). */
 const statusOf = (page) =>
   page.locator("[role=status]").evaluate((el) =>
@@ -60,6 +73,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
   headless: !process.env.HEADED,
   channel: "chromium",
   args: [
+    "--mute-audio",
     `--disable-extensions-except=${DIST}`,
     `--load-extension=${DIST}`,
     // Hugging Face and its CDN do not resolve: the model must come from the fallback.
@@ -101,7 +115,7 @@ try {
     if (model?.source !== want) fail(`the model came from ${model?.source}, not the ${want}`);
 
     // ---------- transcribe through the runtime ----------
-    const wav = Buffer.from(await (await fetch(CLIP)).arrayBuffer()).toString("base64");
+    const wav = clip.toString("base64");
     const res = await popup.evaluate(async (b64) => {
       const bin = atob(b64);
       const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -124,7 +138,6 @@ try {
     if (res.text !== EXPECTED) fail("transcript differs from the reference");
 
     // ---------- WhatsApp stand-in ----------
-    const clip = Buffer.from(wav, "base64");
     // The real markup of one voice message; its play button plays the clip through a blob: URL
     // and an Audio element, as WhatsApp does.
     const page = `<!doctype html><meta charset="utf-8"><body class="dark" style="background:#111b21;color:#e9edef">
