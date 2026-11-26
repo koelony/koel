@@ -13,19 +13,21 @@ import { saveModelState } from "./shared/model-state";
 const OFFSCREEN_URL = "offscreen/index.html";
 let creating: Promise<void> | null = null;
 
-async function ensureOffscreen(): Promise<void> {
-  if (await chrome.offscreen.hasDocument()) return;
-  creating ??= chrome.offscreen
-    .createDocument({
+function ensureOffscreen(): Promise<void> {
+  // Chrome can see the document in hasDocument() before its message listener is ready.
+  // Route every request through the same creation promise until the document finishes loading.
+  creating ??= (async () => {
+    if (await chrome.offscreen.hasDocument()) return;
+    await chrome.offscreen.createDocument({
       url: OFFSCREEN_URL,
       reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.MATCH_MEDIA],
       justification:
         "Downloads the speech model and runs it on WebGPU in a worker; watches the colour scheme for the toolbar icon.",
-    })
-    .finally(() => {
-      creating = null;
     });
-  await creating;
+  })().finally(() => {
+    creating = null;
+  });
+  return creating;
 }
 
 // Open the offscreen document as soon as Chrome or the extension starts, so the icon matches the
