@@ -39,15 +39,14 @@ function mount(
     initial,
   );
   const btn = () => action.shadowRoot?.querySelector<HTMLButtonElement>("button.action");
-  const busy = () => action.shadowRoot?.querySelector<HTMLElement>("span.busy");
-  const progress = () => action.shadowRoot?.querySelector<HTMLElement>('[role="progressbar"]');
+  const busy = () => action.shadowRoot?.querySelector<HTMLElement>('[role="status"]');
   const textHost = () => v.message.querySelector<HTMLElement>('koel-transcribe[data-part="text"]');
-  return { v, action, btn, busy, progress, textHost };
+  return { v, action, btn, busy, textHost };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-test("the widget shows queue position while waiting and a progress bar while active", async () => {
+test("the widget shows queue position and announces when transcription starts", async () => {
   let notify!: (position: number) => void;
   let finish!: (value: { ok: false; error: "no-model" }) => void;
   let subscribed = true;
@@ -63,15 +62,14 @@ test("the widget shows queue position while waiting and a progress bar while act
       };
     },
   };
-  const { btn, busy, progress } = mount(() => pending);
+  const { action, btn, busy } = mount(() => pending);
   btn()?.click();
   expect(busy()?.textContent).toBe("排隊中 (2)");
-  expect(progress()?.hidden).toBe(true);
   notify(1);
   expect(busy()?.textContent).toBe("排隊中 (1)");
   notify(0);
   expect(busy()?.textContent).toBe("轉緊文字…");
-  expect(progress()?.hidden).toBe(false);
+  expect(action.shadowRoot?.querySelector('[role="progressbar"]')).toBeNull();
   finish({ ok: false, error: "no-model" });
   await settle();
   expect(busy()?.hidden).toBe(true);
@@ -103,9 +101,10 @@ test("transcribe, hide and show again without a second run", async () => {
   expect(host?.tagName.toLowerCase()).toBe("koel-transcribe");
   const para = host?.shadowRoot?.querySelector("p.text");
   expect(para?.textContent).toBe("收到，我哋七點喺門口等。");
-  // No trailing room for the timestamp any more (it stays on the duration's line), and a copy button.
   expect(para?.querySelector(".spacer")).toBeNull();
-  expect(para?.querySelector("button.copy")?.getAttribute("aria-label")).toBe("複製");
+  expect(para?.nextElementSibling?.matches("button.copy[aria-label='複製']:not([hidden])")).toBe(
+    true,
+  );
   expect(btn()?.textContent).toBe("收埋");
 
   btn()?.click();
@@ -122,6 +121,9 @@ test("a failure says why below the row and offers 再試", async () => {
   await settle();
   expect(textHost()?.shadowRoot?.querySelector("p.error")?.textContent).toBe(
     DICTS.zh_HK.errNoModel.message,
+  );
+  expect(textHost()?.shadowRoot?.querySelector<HTMLButtonElement>("button.copy")?.hidden).toBe(
+    true,
   );
   expect(btn()?.textContent).toBe("再試");
 });

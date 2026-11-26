@@ -7,7 +7,7 @@
  *   same inset on both sides. Its top margin clears the duration, which WhatsApp hangs below the
  *   row. The bubble grows to hold it, and the timestamp stays where WhatsApp put it, on the
  *   duration's line (it is positioned against the bottom of a box the transcript grows, so it is
- *   pinned back while the transcript shows). A small copy button ends the text.
+ *   pinned back while the transcript shows). The copy button sits at the bubble's bottom right.
  * - Fonts come from WhatsApp; colours are read from the bubble itself (its text and its timestamp),
  *   so light, dark, incoming and outgoing all match without knowing WhatsApp's palette.
  *
@@ -139,15 +139,8 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   btn.type = "button";
   btn.className = "action";
   const busy = document.createElement("span");
-  busy.className = "action busy";
-  const busyLabel = document.createElement("span");
-  busyLabel.id = "koel-status";
-  busyLabel.setAttribute("role", "status");
-  const progress = document.createElement("span");
-  progress.className = "progress";
-  progress.setAttribute("role", "progressbar");
-  progress.setAttribute("aria-labelledby", busyLabel.id);
-  busy.append(busyLabel, progress);
+  busy.className = "action";
+  busy.setAttribute("role", "status");
   action.root.append(btn, busy);
 
   const text = host("text");
@@ -238,11 +231,11 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
 
   const bubble = p.anchor.parentElement ?? p.anchor;
   let queued = false;
-  let unsubscribeProgress: (() => void) | undefined;
+  let unsubscribePosition: (() => void) | undefined;
   const ro = new ResizeObserver(() => {
     if (!action.el.isConnected) {
       ro.disconnect();
-      unsubscribeProgress?.();
+      unsubscribePosition?.();
       unpinAll.delete(action.el);
       return;
     }
@@ -252,7 +245,7 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
       queued = false;
       if (!action.el.isConnected) {
         ro.disconnect();
-        unsubscribeProgress?.();
+        unsubscribePosition?.();
         unpinAll.delete(action.el);
         return;
       }
@@ -264,13 +257,33 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
 
   const para = document.createElement("p");
   para.setAttribute("aria-live", "polite");
-  text.root.append(para);
   let transcript = initial?.transcript ?? "";
 
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "copy";
+  copy.title = chromeT("copy");
+  copy.setAttribute("aria-label", chromeT("copy"));
+  copy.innerHTML = GLYPH_COPY;
+  copy.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(transcript);
+      copy.innerHTML = GLYPH_DONE;
+      copy.title = chromeT("copied");
+      setTimeout(() => {
+        copy.innerHTML = GLYPH_COPY;
+        copy.title = chromeT("copy");
+      }, 1500);
+    } catch {
+      // No clipboard access here: the text is selectable all the same.
+    }
+  });
+  text.root.append(para, copy);
+
   const showPosition = (position: number) => {
-    busyLabel.textContent =
+    busy.textContent =
       position > 0 ? chromeT("queuedPosition", [String(position)]) : chromeT("transcribing");
-    progress.hidden = position > 0;
   };
 
   const render = (phase: Phase, error?: MessageKey) => {
@@ -293,34 +306,9 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
       sample(text.el, p);
       matchInsets(text.el, p);
       text.el.hidden = false;
-      para.replaceChildren();
-      if (phase === "shown") {
-        para.className = "text";
-        const copy = document.createElement("button");
-        copy.type = "button";
-        copy.className = "copy";
-        copy.title = chromeT("copy");
-        copy.setAttribute("aria-label", chromeT("copy"));
-        copy.innerHTML = GLYPH_COPY;
-        copy.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          try {
-            await navigator.clipboard.writeText(transcript);
-            copy.innerHTML = GLYPH_DONE;
-            copy.title = chromeT("copied");
-            setTimeout(() => {
-              copy.innerHTML = GLYPH_COPY;
-              copy.title = chromeT("copy");
-            }, 1500);
-          } catch {
-            // No clipboard access here: the text is selectable all the same.
-          }
-        });
-        para.append(transcript, copy);
-      } else {
-        para.className = "error";
-        para.append(chromeT(error ?? "errFailed"));
-      }
+      para.className = phase === "shown" ? "text" : "error";
+      para.textContent = phase === "shown" ? transcript : chromeT(error ?? "errFailed");
+      copy.hidden = phase === "failed";
     } else if (text.el.isConnected) {
       text.el.hidden = true;
     }
@@ -341,7 +329,7 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
     let res: Result;
     try {
       if ("result" in work) {
-        unsubscribeProgress = work.subscribe((position) => {
+        unsubscribePosition = work.subscribe((position) => {
           if (!action.el.isConnected) return;
           showPosition(position);
           place();
@@ -351,8 +339,8 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
     } catch {
       res = { ok: false, error: "failed" };
     } finally {
-      unsubscribeProgress?.();
-      unsubscribeProgress = undefined;
+      unsubscribePosition?.();
+      unsubscribePosition = undefined;
     }
     // If the user switched chats or disabled Koel while this ran, do not re-inject a detached/ghost transcript.
     if (!action.el.isConnected) {
