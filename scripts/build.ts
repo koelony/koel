@@ -3,6 +3,7 @@
  *
  *   bun run build            one build
  *   bun run dev              rebuild on change (reload the extension in Chrome afterwards)
+ *   bun run build --debug    opt in to local error reporting
  *
  * Two kinds of output, because Chrome loads them differently:
  * - Extension pages and the service worker (popup, offscreen document, background): one Vite build,
@@ -18,11 +19,14 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { build, type InlineConfig } from "vite";
+import { DEV_LOG_HOST } from "../src/shared/dev-log";
 
 const root = resolve(import.meta.dir, "..");
 const src = join(root, "src");
 const out = join(root, "dist");
 const watch = process.argv.includes("--watch");
+const debug = process.argv.includes("--debug");
+const define = { __KOEL_DEBUG__: JSON.stringify(debug) };
 
 /** Content scripts: [entry under src/, output path under dist/]. */
 export const CONTENT_SCRIPTS: [string, string][] = [
@@ -43,6 +47,7 @@ const configFile = join(root, "vite.config.ts");
 function pagesConfig(): InlineConfig {
   return {
     configFile,
+    define,
     root: src,
     base: "/",
     publicDir: join(root, "public"),
@@ -52,7 +57,7 @@ function pagesConfig(): InlineConfig {
       emptyOutDir: false,
       target: "chrome121",
       modulePreload: false,
-      sourcemap: watch ? "inline" : false,
+      sourcemap: watch || debug ? "inline" : false,
       watch: watch ? {} : null,
       rollupOptions: {
         input: Object.fromEntries(Object.entries(PAGES).filter(([, f]) => existsSync(f))),
@@ -69,6 +74,7 @@ function pagesConfig(): InlineConfig {
 function contentConfig(entry: string, file: string): InlineConfig {
   return {
     configFile,
+    define,
     root: src,
     publicDir: false,
     logLevel: "warn",
@@ -76,7 +82,7 @@ function contentConfig(entry: string, file: string): InlineConfig {
       outDir: out,
       emptyOutDir: false,
       target: "chrome121",
-      sourcemap: watch ? "inline" : false,
+      sourcemap: watch || debug ? "inline" : false,
       watch: watch ? {} : null,
       lib: { entry: join(src, entry), formats: ["iife"], name: "koel", fileName: () => file },
     },
@@ -87,6 +93,7 @@ export function writeManifest(): void {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(readFileSync(join(src, "manifest.json"), "utf8"));
   manifest.version = pkg.version;
+  if (debug) manifest.host_permissions.push(`http://${DEV_LOG_HOST}/*`);
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 

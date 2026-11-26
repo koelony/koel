@@ -22,6 +22,18 @@ bun run check      # Biome, typecheck, tests, build
 bun run preview    # writes preview/popup-states.html (every popup state; opens from disk)
 ```
 
+### Local error log
+
+Build with `bun run build --debug` (or `bun run dev --debug` for watch mode). In a second
+terminal run `bun run debug:listen`, then reload Koel and the WhatsApp tab. Check
+`.koel-debug/errors.ndjson` after reproducing the error. A `collector-ready` entry confirms
+Chrome reached the collector.
+
+The collector listens on this computer only. It receives Koel error details and extension
+stack locations without logging audio, transcripts, or WhatsApp page console output. The log stays
+out of Git. Stop the collector with Ctrl+C. A regular `bun run build` removes the logging code
+and the loopback permission from `dist/`.
+
 ### End-to-end check
 
 `bun run e2e` loads `dist/` into Playwright's Chromium and runs the whole path:

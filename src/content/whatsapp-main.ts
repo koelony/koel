@@ -81,7 +81,7 @@ HTMLMediaElement.prototype.play = function (this: HTMLMediaElement): Promise<voi
   const started = play.call(this);
   void Promise.all([started, bytesOf(src)]).then(
     ([, audio]) => finish(job, audio),
-    (error) => finish(job, undefined, String(error)),
+    (error) => finish(job, undefined, __KOEL_DEBUG__ ? "media-error" : String(error)),
   );
   return started;
 };
@@ -138,7 +138,7 @@ window.addEventListener(CAPTURE_AUDIO, (event) => {
     job.phase = "reading";
     void bytesOf(src).then(
       (data) => finish(job, data),
-      (error) => finish(job, undefined, String(error)),
+      (error) => finish(job, undefined, __KOEL_DEBUG__ ? "media-error" : String(error)),
     );
     return;
   }

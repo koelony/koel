@@ -6,6 +6,7 @@
   "description": "Koel: a Chrome extension that transcribes Cantonese voice messages in web chat apps, in the browser.",
   "scripts": {
     "dev": "bun scripts/build.ts --watch",
+    "debug:listen": "bun scripts/dev-log.ts",
     "build": "bun scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

@@ -9,6 +9,7 @@
  */
 
 import { decodeTo16kMono, TARGET_RATE } from "../shared/audio";
+import { reportDevError } from "../shared/dev-log";
 import { log, warn } from "../shared/log";
 import { send, type TranscribeResult } from "../shared/messages";
 import { floatToPcm16Base64 } from "../shared/pcm";
@@ -43,22 +44,55 @@ async function runTranscription(
   signal: AbortSignal,
 ): Promise<RunResult> {
   const button = resolveButton();
-  if (!button || signal.aborted) return noAudio;
+  if (signal.aborted) return noAudio;
+  if (!button) {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "play-button-missing");
+    return noAudio;
+  }
   const got = await captureAudio(button, signal);
   if (got.type !== "audio") {
-    if (!signal.aborted) warn("whatsapp", "no audio from the main-world helper:", got.reason);
+    if (!signal.aborted) {
+      if (__KOEL_DEBUG__) {
+        // The response comes through the page. Log only known capture reasons.
+        const reasons = [
+          "detached",
+          "timeout",
+          "superseded",
+          "not a blob",
+          "playback changed",
+          "media-error",
+        ];
+        void reportDevError(
+          "whatsapp",
+          "capture-failed",
+          reasons.includes(got.reason) ? got.reason : "unknown capture failure",
+        );
+      }
+      warn("whatsapp", "no audio from the main-world helper:", got.reason);
+    }
     return noAudio;
   }
   if (signal.aborted) return noAudio;
   log("whatsapp", `captured ${got.data.byteLength} bytes of ${got.mime || "unknown type"}`);
-  const wav = await decodeTo16kMono(got.data);
+  const wav = await decodeTo16kMono(got.data).catch((error: unknown) => {
+    if (__KOEL_DEBUG__ && !signal.aborted) void reportDevError("whatsapp", "decode-failed", error);
+    throw error;
+  });
   if (signal.aborted) return noAudio;
   log("whatsapp", `decoded ${(wav.length / TARGET_RATE).toFixed(1)} s at 16 kHz; transcribing`);
   const res = await send<TranscribeResult>({
     type: "transcribe",
     pcm16: floatToPcm16Base64(wav),
     seconds: wav.length / TARGET_RATE,
+  }).catch((error: unknown) => {
+    if (__KOEL_DEBUG__ && !signal.aborted) void reportDevError("whatsapp", "request-failed", error);
+    throw error;
   });
+  if (!res) {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "empty-transcription-response");
+    return { ok: false, error: "failed" };
+  }
+  if (__KOEL_DEBUG__ && res.ok && !res.text) void reportDevError("whatsapp", "empty-transcript");
   if (res.ok) log("whatsapp", `transcribed in the ${res.backend} runtime`);
   else warn("whatsapp", "transcription failed:", res.error, res.detail ?? "");
   return res;
@@ -171,5 +205,10 @@ function stop(): void {
 }
 
 const apply = (on: boolean) => (on ? start() : stop());
-void loadSettings().then((s) => apply(isOn(s, "whatsapp")));
+void loadSettings()
+  .then((s) => apply(isOn(s, "whatsapp")))
+  .catch((error: unknown) => {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "startup-failed", error);
+    warn("whatsapp", "could not start:", error);
+  });
 onSettingsChange((s) => apply(isOn(s, "whatsapp")));
