@@ -46,6 +46,10 @@
 
   "transcribe": { "message": "Transcribe" },
   "transcribing": { "message": "Transcribing…" },
+  "queuedPosition": {
+    "message": "Queued ($POSITION$)",
+    "placeholders": { "position": { "content": "$1" } }
+  },
   "hideTranscript": { "message": "Hide" },
   "retry": { "message": "Retry" },
   "copy": { "message": "Copy" },

@@ -3,6 +3,7 @@
  * in a worker (worker.ts); `StubEngine` stands in for tests and for runtimes we have not wired.
  * A stub never pretends: it fails with a clear message instead of returning made-up text.
  */
+import { createQueue } from "../../shared/queue";
 import type { WorkerRequest, WorkerResponse } from "./worker";
 
 export type TranscribeOk = { text: string; seconds: number; backend: string };
@@ -27,23 +28,34 @@ export class OrtWorkerEngine implements AsrEngine {
   readonly backend = "onnxruntime-web/webgpu";
   private worker: Worker | null = null;
   private seq = 0;
+  private generation = 0;
   private pending = new Map<number, (r: WorkerResponse) => void>();
+  private enqueue = createQueue();
+
+  constructor(
+    private readonly createWorker: () => Worker = () =>
+      new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
+  ) {}
 
   private get w(): Worker {
     if (!this.worker) {
-      this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+      this.worker = this.createWorker();
       this.worker.onmessage = (e: MessageEvent<WorkerResponse>) => {
         this.pending.get(e.data.id)?.(e.data);
         this.pending.delete(e.data.id);
       };
       this.worker.onerror = (e) => {
-        for (const [id, done] of this.pending)
-          done({ id, type: "error", code: "failed", message: e.message || "worker error" });
-        this.pending.clear();
-        this.dispose();
+        this.rejectPending(e.message || "worker error");
+        this.worker?.terminate();
+        this.worker = null;
       };
     }
     return this.worker;
+  }
+
+  private rejectPending(message: string): void {
+    for (const [id, done] of this.pending) done({ id, type: "error", code: "failed", message });
+    this.pending.clear();
   }
 
   private call(req: WorkerRequest, transfer: Transferable[] = []): Promise<WorkerResponse> {
@@ -53,14 +65,22 @@ export class OrtWorkerEngine implements AsrEngine {
     });
   }
 
-  async transcribe(wav: Float32Array): Promise<TranscribeOk> {
-    const r = await this.call({ id: ++this.seq, type: "transcribe", wav }, [wav.buffer]);
-    if (r.type === "error") throw new EngineError(r.code, r.message);
-    if (r.type !== "result") throw new EngineError("failed", `unexpected ${r.type}`);
-    return { text: r.text, seconds: r.seconds, backend: this.backend };
+  transcribe(wav: Float32Array): Promise<TranscribeOk> {
+    const gen = this.generation;
+    // onnxruntime-web forbids overlapping session.run() calls on the same WebGPU session, so
+    // multiple concurrent requests (e.g. clicking several voice messages at once) run FIFO.
+    return this.enqueue(async () => {
+      if (gen !== this.generation) throw new EngineError("failed", "engine disposed");
+      const r = await this.call({ id: ++this.seq, type: "transcribe", wav }, [wav.buffer]);
+      if (r.type === "error") throw new EngineError(r.code, r.message);
+      if (r.type !== "result") throw new EngineError("failed", `unexpected ${r.type}`);
+      return { text: r.text, seconds: r.seconds, backend: this.backend };
+    });
   }
 
   dispose(): void {
+    this.generation++;
+    this.rejectPending("engine disposed");
     this.worker?.terminate();
     this.worker = null;
   }

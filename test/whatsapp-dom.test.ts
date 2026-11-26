@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
-import { findVoiceMessages } from "../src/content/whatsapp-dom";
+import { findVoiceMessages, isPauseButton, messageIdOf } from "../src/content/whatsapp-dom";
 
 const REAL = readFileSync(join(import.meta.dir, "fixtures/whatsapp-voice-message.html"), "utf8");
 const never = () => false;
@@ -69,4 +69,18 @@ test("the older span[data-icon] markup still works", () => {
   const legacy = `<div data-id="x"><div><button><span data-icon="ptt-play"></span></button>
     <div role="slider"></div></div></div>`;
   expect(findVoiceMessages(dom(legacy), never)).toHaveLength(1);
+});
+
+test("detects pause buttons and extracts stable data-id from message or ancestor", () => {
+  const [playMsg] = findVoiceMessages(dom(`<div data-id="false_chat_MSG1">${REAL}</div>`), never);
+  expect(isPauseButton(playMsg.button)).toBe(false);
+  expect(messageIdOf(playMsg.message)).toBe("false_chat_MSG1");
+
+  const playingHtml = REAL.replace(
+    "<title>ic-play-arrow-filled</title>",
+    "<title>ic-pause-filled</title>",
+  );
+  const [pauseMsg] = findVoiceMessages(dom(playingHtml), never);
+  expect(isPauseButton(pauseMsg.button)).toBe(true);
+  expect(messageIdOf(pauseMsg.message)).toBeNull();
 });

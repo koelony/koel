@@ -9,68 +9,143 @@
  */
 
 import { decodeTo16kMono, TARGET_RATE } from "../shared/audio";
+import { reportDevError } from "../shared/dev-log";
 import { log, warn } from "../shared/log";
 import { send, type TranscribeResult } from "../shared/messages";
 import { floatToPcm16Base64 } from "../shared/pcm";
 import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
-import { type CaptureRequest, type CaptureResult, FROM_MAIN, TO_MAIN } from "./bridge";
-import { findVoiceMessages, playButtonIn, SELECTORS } from "./whatsapp-dom";
+import { createAudioCapturer } from "./capture";
+import { createTranscriptionQueue, type QueuedWork } from "./transcription-queue";
+import { findVoiceMessages, messageIdOf, playButtonIn, SELECTORS } from "./whatsapp-dom";
 import { HOST_TAG, mountWidget, restoreWhatsApp } from "./widget";
 
 // ---------------- audio from the main world ----------------
 
-let seq = 0;
-function captureAudio(press: () => void): Promise<CaptureResult> {
-  const id = ++seq;
-  return new Promise((resolve) => {
-    const onMessage = (e: MessageEvent<CaptureResult>) => {
-      if (e.source !== window || e.data?.source !== FROM_MAIN || e.data.id !== id) return;
-      window.removeEventListener("message", onMessage);
-      resolve(e.data);
-    };
-    window.addEventListener("message", onMessage);
-    const req: CaptureRequest = { source: TO_MAIN, type: "capture", id };
-    window.postMessage(req, location.origin);
-    press();
-  });
+const captureAudio = createAudioCapturer(window);
+const queue = createTranscriptionQueue();
+
+type RunResult = TranscribeResult | { ok: false; error: "no-audio" };
+const MAX_CACHE = 200;
+const completed = new Map<string, string>();
+const inFlight = new Map<string, QueuedWork<RunResult>>();
+const noAudio = { ok: false, error: "no-audio" } as const;
+
+function rememberTranscript(id: string, text: string): void {
+  completed.delete(id);
+  completed.set(id, text);
+  if (completed.size > MAX_CACHE) {
+    const oldest = completed.keys().next().value;
+    if (oldest !== undefined) completed.delete(oldest);
+  }
 }
 
-async function transcribeFrom(
-  button: HTMLElement,
-): Promise<TranscribeResult | { ok: false; error: "no-audio" }> {
-  const got = await captureAudio(() => button.click());
-  if (got.type !== "audio") {
-    warn("whatsapp", "no audio from the main-world helper:", got.reason);
-    return { ok: false, error: "no-audio" };
+async function runTranscription(
+  resolveButton: () => HTMLElement | null,
+  signal: AbortSignal,
+): Promise<RunResult> {
+  const button = resolveButton();
+  if (signal.aborted) return noAudio;
+  if (!button) {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "play-button-missing");
+    return noAudio;
   }
+  const got = await captureAudio(button, signal);
+  if (got.type !== "audio") {
+    if (!signal.aborted) {
+      if (__KOEL_DEBUG__) {
+        // The response comes through the page. Log only known capture reasons.
+        const reasons = [
+          "detached",
+          "timeout",
+          "superseded",
+          "not a blob",
+          "playback changed",
+          "media-error",
+        ];
+        void reportDevError(
+          "whatsapp",
+          "capture-failed",
+          reasons.includes(got.reason) ? got.reason : "unknown capture failure",
+        );
+      }
+      warn("whatsapp", "no audio from the main-world helper:", got.reason);
+    }
+    return noAudio;
+  }
+  if (signal.aborted) return noAudio;
   log("whatsapp", `captured ${got.data.byteLength} bytes of ${got.mime || "unknown type"}`);
-  const wav = await decodeTo16kMono(got.data);
+  const wav = await decodeTo16kMono(got.data).catch((error: unknown) => {
+    if (__KOEL_DEBUG__ && !signal.aborted) void reportDevError("whatsapp", "decode-failed", error);
+    throw error;
+  });
+  if (signal.aborted) return noAudio;
   log("whatsapp", `decoded ${(wav.length / TARGET_RATE).toFixed(1)} s at 16 kHz; transcribing`);
   const res = await send<TranscribeResult>({
     type: "transcribe",
     pcm16: floatToPcm16Base64(wav),
     seconds: wav.length / TARGET_RATE,
+  }).catch((error: unknown) => {
+    if (__KOEL_DEBUG__ && !signal.aborted) void reportDevError("whatsapp", "request-failed", error);
+    throw error;
   });
+  if (!res) {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "empty-transcription-response");
+    return { ok: false, error: "failed" };
+  }
+  if (__KOEL_DEBUG__ && res.ok && !res.text) void reportDevError("whatsapp", "empty-transcript");
   if (res.ok) log("whatsapp", `transcribed in the ${res.backend} runtime`);
   else warn("whatsapp", "transcription failed:", res.error, res.detail ?? "");
   return res;
+}
+
+function transcribeFrom(
+  msgId: string | null,
+  resolveButton: () => HTMLElement | null,
+  signal: AbortSignal,
+): Promise<RunResult> | QueuedWork<RunResult> {
+  if (msgId) {
+    const cached = completed.get(msgId);
+    if (cached) return Promise.resolve({ ok: true, text: cached, seconds: 0, backend: "cache" });
+    const existing = inFlight.get(msgId);
+    if (existing) return existing;
+  }
+  const work: QueuedWork<RunResult> = queue(async () => {
+    try {
+      const res = await runTranscription(resolveButton, signal);
+      if (!signal.aborted && msgId && res.ok && res.text) rememberTranscript(msgId, res.text);
+      return res;
+    } finally {
+      if (msgId && inFlight.get(msgId) === work) inFlight.delete(msgId);
+    }
+  });
+  if (msgId) inFlight.set(msgId, work);
+  return work;
 }
 
 // ---------------- the buttons ----------------
 
 let decorated = 0;
 
-function decorate(scope: ParentNode): void {
+function decorate(scope: ParentNode, signal: AbortSignal): void {
   const before = decorated;
   // A message is done while its action is in it: if WhatsApp re-renders the row and drops it,
   // the next pass adds it again.
   const done = (message: Element) =>
     message.querySelector(`${HOST_TAG}[data-part="action"]`) !== null;
-  for (const { message, button, anchor, duration } of findVoiceMessages(scope, done)) {
+  for (const { message, anchor, duration } of findVoiceMessages(scope, done)) {
     const meta = message.querySelector<HTMLElement>(SELECTORS.meta);
-    mountWidget({ anchor, duration, meta }, () =>
-      // WhatsApp may have re-rendered the button (play → pause) since; take the current one.
-      transcribeFrom((button.isConnected ? button : playButtonIn(message)) ?? button),
+    const msgId = messageIdOf(message);
+    const resolveButton = () => {
+      if (!message.isConnected || messageIdOf(message) !== msgId) return null;
+      return playButtonIn(message);
+    };
+    const initial = msgId
+      ? { transcript: completed.get(msgId), pending: inFlight.get(msgId) }
+      : undefined;
+    mountWidget(
+      { anchor, duration, meta },
+      () => transcribeFrom(msgId, resolveButton, signal),
+      initial,
     );
     decorated++;
   }
@@ -79,19 +154,24 @@ function decorate(scope: ParentNode): void {
 }
 
 function undecorate(): void {
+  completed.clear();
+  inFlight.clear();
   restoreWhatsApp();
   for (const el of document.querySelectorAll(HOST_TAG)) el.remove();
 }
 
 let observer: MutationObserver | null = null;
-let queued = false;
+let active: AbortController | null = null;
 
 let quietCheck: number | undefined;
 
 function start(): void {
   if (observer) return;
   log("whatsapp", "on; looking for voice messages");
-  decorate(document);
+  active = new AbortController();
+  const { signal } = active;
+  let queued = false;
+  decorate(document, signal);
   // If WhatsApp's markup has moved on, say so instead of failing silently.
   quietCheck = window.setTimeout(() => {
     if (observer && decorated === 0)
@@ -107,7 +187,7 @@ function start(): void {
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      decorate(document);
+      if (!signal.aborted) decorate(document, signal);
     });
   });
   observer.observe(document.body, { childList: true, subtree: true });
@@ -119,9 +199,16 @@ function stop(): void {
   decorated = 0;
   observer?.disconnect();
   observer = null;
+  active?.abort();
+  active = null;
   undecorate();
 }
 
 const apply = (on: boolean) => (on ? start() : stop());
-void loadSettings().then((s) => apply(isOn(s, "whatsapp")));
+void loadSettings()
+  .then((s) => apply(isOn(s, "whatsapp")))
+  .catch((error: unknown) => {
+    if (__KOEL_DEBUG__) void reportDevError("whatsapp", "startup-failed", error);
+    warn("whatsapp", "could not start:", error);
+  });
 onSettingsChange((s) => apply(isOn(s, "whatsapp")));

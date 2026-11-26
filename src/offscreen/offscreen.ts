@@ -7,6 +7,7 @@
  * Chrome's colour scheme, so the service worker can match the toolbar icon (src/shared/icon.ts).
  */
 
+import { reportDevError, watchDevErrors } from "../shared/dev-log";
 import type { SchemeReport } from "../shared/icon";
 import { log, warn } from "../shared/log";
 import type { OffscreenRequest, StateReport, TranscribeResult } from "../shared/messages";
@@ -14,6 +15,10 @@ import { ABSENT, type ModelState } from "../shared/model";
 import { pcm16Base64ToFloat } from "../shared/pcm";
 import { type AsrEngine, EngineError, OrtWorkerEngine } from "./asr/engine";
 import { cachedBytes, download, removeModel } from "./download";
+
+if (__KOEL_DEBUG__) {
+  watchDevErrors(window, (event, error) => reportDevError("offscreen", event, error));
+}
 
 let active: AbortController | null = null;
 let running: Promise<void> = Promise.resolve();
@@ -43,6 +48,7 @@ async function runDownload(ctrl: AbortController): Promise<void> {
       const have = await cachedBytes().catch(() => null);
       report(have && have.done > 0 ? { status: "error", message: "", ...have } : ABSENT);
     } else {
+      if (__KOEL_DEBUG__) void reportDevError("offscreen", "download-failed", e);
       warn("offscreen", "download failed:", e);
       const have = await cachedBytes().catch(() => null);
       report({ status: "error", message: e instanceof Error ? e.message : String(e), ...have });
@@ -83,6 +89,7 @@ async function transcribe(pcm16: string): Promise<TranscribeResult> {
   } catch (e) {
     warn("offscreen", "transcription failed:", e);
     const code = e instanceof EngineError ? e.code : "failed";
+    if (__KOEL_DEBUG__) void reportDevError("offscreen", `transcription:${code}`, e);
     return { ok: false, error: code, detail: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -90,7 +97,10 @@ async function transcribe(pcm16: string): Promise<TranscribeResult> {
 chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendResponse) => {
   if (msg?.target !== "offscreen") return false;
   const reply = (p: Promise<unknown>) =>
-    p.then(sendResponse, (e) => sendResponse({ ok: false, error: "failed", detail: String(e) }));
+    p.then(sendResponse, (e) => {
+      if (__KOEL_DEBUG__) void reportDevError("offscreen", msg.type, e);
+      sendResponse({ ok: false, error: "failed", detail: String(e) });
+    });
   switch (msg.type) {
     case "model:download":
       startDownload();

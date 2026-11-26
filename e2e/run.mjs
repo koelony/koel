@@ -33,6 +33,19 @@ const EXPECTED =
 const popupOnly = process.argv.includes("--popup");
 const blockHf = process.argv.includes("--block-hf");
 
+/** Read the fixture before spending time and disk space downloading the model. */
+async function loadClip() {
+  if (process.env.KOEL_E2E_CLIP) return readFileSync(process.env.KOEL_E2E_CLIP);
+  const response = await fetch(CLIP);
+  if (!response.ok)
+    throw new Error(
+      `Test clip returned HTTP ${response.status}. Set KOEL_E2E_CLIP to web/test/wav/00.wav from the model repository.`,
+    );
+  return Buffer.from(await response.arrayBuffer());
+}
+
+const clip = popupOnly ? null : await loadClip();
+
 /** The model status line, its parts joined by spaces ("Ready 1.17 GB"). */
 const statusOf = (page) =>
   page.locator("[role=status]").evaluate((el) =>
@@ -60,6 +73,7 @@ const ctx = await chromium.launchPersistentContext(profile, {
   headless: !process.env.HEADED,
   channel: "chromium",
   args: [
+    "--mute-audio",
     `--disable-extensions-except=${DIST}`,
     `--load-extension=${DIST}`,
     // Hugging Face and its CDN do not resolve: the model must come from the fallback.
@@ -101,7 +115,7 @@ try {
     if (model?.source !== want) fail(`the model came from ${model?.source}, not the ${want}`);
 
     // ---------- transcribe through the runtime ----------
-    const wav = Buffer.from(await (await fetch(CLIP)).arrayBuffer()).toString("base64");
+    const wav = clip.toString("base64");
     const res = await popup.evaluate(async (b64) => {
       const bin = atob(b64);
       const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -124,7 +138,6 @@ try {
     if (res.text !== EXPECTED) fail("transcript differs from the reference");
 
     // ---------- WhatsApp stand-in ----------
-    const clip = Buffer.from(wav, "base64");
     // The real markup of one voice message; its play button plays the clip through a blob: URL
     // and an Audio element, as WhatsApp does.
     const page = `<!doctype html><meta charset="utf-8"><body class="dark" style="background:#111b21;color:#e9edef">
@@ -185,6 +198,11 @@ play.addEventListener("click", async () => {
         const bubble = r(document.querySelector('[data-testid="msg-container"]'));
         const t = document.querySelector('koel-transcribe[data-part="text"]');
         const tr = t && !t.hidden ? r(t) : null;
+        const para = tr ? t.shadowRoot.querySelector("p.text") : null;
+        const copy = para ? t.shadowRoot.querySelector("button.copy:not([hidden])") : null;
+        const copyRect = copy ? r(copy) : null;
+        const css = para ? getComputedStyle(para) : null;
+        const padding = css ? [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)] : null;
         return {
           onLine: Math.abs(a.top - d.top) < 2,
           metaOnLine: Math.abs(m.top - d.top) < 2,
@@ -194,11 +212,19 @@ play.addEventListener("click", async () => {
           meta: [Math.round((m.top - ro.top) * 10) / 10, Math.round((m.left - ro.left) * 10) / 10],
           // The transcript's insets from the bubble's edges: must be equal.
           insets: tr
-            ? [tr.left - bubble.left, bubble.right - tr.right].map((v) => Math.round(v * 10) / 10)
+            ? [tr.left - bubble.left, bubble.right - tr.right].map(
+                (v, i) => Math.round((v + (padding?.[i] ?? 0)) * 10) / 10,
+              )
+            : null,
+          padding,
+          copyAtCorner: copyRect
+            ? Math.abs(copyRect.right - (tr.right - padding[1])) < 1 &&
+              Math.abs(copyRect.bottom - tr.bottom) < 1 &&
+              copyRect.top >= r(para).bottom &&
+              copyRect.bottom <= bubble.bottom
             : null,
           // How far each line of the text stops short of the text box's right edge.
           lineGaps: (() => {
-            const para = t && !t.hidden ? t.shadowRoot.querySelector("p.text") : null;
             if (!para?.firstChild) return null;
             const range = document.createRange();
             range.selectNodeContents(para.firstChild);
@@ -207,8 +233,8 @@ play.addEventListener("click", async () => {
               const line = Math.round(rect.top);
               ends.set(line, Math.max(ends.get(line) ?? 0, rect.right));
             }
-            const box = para.getBoundingClientRect();
-            return [...ends.values()].map((right) => Math.round((box.right - right) * 10) / 10);
+            const rightEdge = r(para).right - padding[1];
+            return [...ends.values()].map((right) => Math.round((rightEdge - right) * 10) / 10);
           })(),
         };
       });
@@ -236,6 +262,9 @@ play.addEventListener("click", async () => {
       fail("the transcript moved WhatsApp's timestamp");
     if (!after.insets || Math.abs(after.insets[0] - after.insets[1]) > 1)
       fail("the transcript's left and right insets differ");
+    if (after.padding?.[0] !== 4 || after.padding[1] !== 4)
+      fail("the transcript must have 4 px of added padding on each side");
+    if (!after.copyAtCorner) fail("the copy button is not at the bottom right of the message");
     // Every full line ends at the right edge (justified); only the last may stop short.
     if (
       !after.lineGaps ||

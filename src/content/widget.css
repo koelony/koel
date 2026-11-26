@@ -56,15 +56,11 @@ button.action:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.busy::after {
-  display: inline-block;
-  width: 1em;
-  content: "";
-}
 
 /* ---------- The transcript ---------- */
 .text {
   margin: 0;
+  padding-inline: 4px;
   color: var(--koel-text, inherit);
   font-size: 14.2px;
   line-height: 19px;
@@ -78,13 +74,12 @@ button.action:hover {
   user-select: text;
 }
 .copy {
-  display: inline-grid;
+  display: grid;
   width: 18px;
   height: 18px;
-  margin-left: 6px;
+  margin: 4px 4px 0 auto;
   place-items: center;
   color: var(--koel-meta, inherit);
-  vertical-align: -3px;
   opacity: 0.8;
 }
 .copy:hover {
