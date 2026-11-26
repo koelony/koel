@@ -111,6 +111,8 @@ async function load(): Promise<Model> {
   const base: ort.InferenceSession.SessionOptions = {
     executionProviders: ["webgpu"],
     graphOptimizationLevel: "all",
+    // Chrome lists ORT's routine CPU placement warnings as extension errors.
+    logSeverityLevel: 3, // Error and fatal session logs.
   };
   const decoder: ort.InferenceSession.SessionOptions = {
     ...base,
