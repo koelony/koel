@@ -27,7 +27,7 @@ const DIST = join(ROOT, "dist");
 /** One real WhatsApp Web voice message (see the file's comment). */
 const VOICE_MESSAGE = readFileSync(join(ROOT, "test/fixtures/whatsapp-voice-message.html"), "utf8");
 const CLIP =
-  "https://raw.githubusercontent.com/koelony/qwen3-asr-cantonese-hk/main/web/test/wav/00.wav";
+  "https://raw.githubusercontent.com/koelony/qwen3-asr-cantonese-hk/9e621373c6b109bce7c51f0c65a2ad802b915aad/web/test/wav/00.wav";
 const EXPECTED =
   "此群島位於半島以北一百二十公里處，最大的島為喬治王子島，該島是人類定居點拉斯-埃斯特雷亞斯鎮的所在地。";
 const popupOnly = process.argv.includes("--popup");
