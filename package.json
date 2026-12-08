@@ -15,6 +15,7 @@
     "check": "biome check . && tsc --noEmit && bun test && bun run build",
     "preview": "bun scripts/preview.ts",
     "fonts": "bun scripts/fonts.ts",
+    "release": "bun scripts/release.ts",
     "e2e": "node e2e/run.mjs"
   },
   "devDependencies": {

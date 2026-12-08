@@ -32,8 +32,8 @@ jobs:
         run: bun run typecheck
       - name: Test
         run: bun test
-      - name: Build
-        run: bun run build
+      - name: Build and release check
+        run: bun run release check
       - name: Preview is up to date
         run: |
           bun run preview
