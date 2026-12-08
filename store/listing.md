@@ -4,9 +4,13 @@ The text to paste into the [developer dashboard](https://chrome.google.com/webst
 name and the one-line summary come from `src/i18n/`.
 
 - **Category:** Communication
-- **Languages:** English; Chinese (Hong Kong)
+- **Item ID:** `ijmojahaplbglgmngoboblemehojbfeb`, under the Koelony publisher
+- **Languages:** English; Chinese (Taiwan), which holds the Hong Kong text because the store has no
+  Hong Kong option
 - **Website:** https://koelony.com/
-- **Privacy policy:** https://koelony.com/privacy/ (add Koel to it first)
+- **Contact email** (public): ops@koelony.com
+- **Privacy policy:** https://koelony.com/privacy/#koel
+- **Images:** [`images/en`](images/en) and [`images/zh_HK`](images/zh_HK), drawn by `bun run store-images`
 
 ## Description, English
 
@@ -60,4 +64,9 @@ Koel 由 Koelony 製作，同 WhatsApp 或 Meta 冇任何關係。
 
 **Remote code:** No. All code, including WebAssembly, is in the package. The model files are data.
 
-**Data use:** tick nothing. Audio and transcripts are processed on the user's computer and never sent to Koelony or anyone else. Then tick the three certifications.
+**Data use:** tick **Personal communications**, because Google wants data disclosed even when it is
+only [handled on the user's computer](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
+Audio and transcripts are never sent to Koelony or anyone else. Then tick the three certifications.
+
+**Test instructions:** the reviewer needs their own WhatsApp. Tell them to download the model, sign in to
+WhatsApp Web, and click Transcribe on a voice message.

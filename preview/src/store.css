@@ -1,0 +1,137 @@
+/* The Chrome Web Store images: 1280×800 screenshots and a 440×280 tile (scripts/store-images.ts). */
+html,
+body {
+  margin: 0;
+  background: #faf8f4;
+}
+.shot {
+  display: grid;
+  grid-template-columns: 500px 1fr;
+  align-items: center;
+  box-sizing: border-box;
+  width: 1280px;
+  height: 800px;
+  padding: 0 64px 0 80px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.shot-copy .logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 900 34px / 1 var(--display);
+}
+.logo svg {
+  display: block;
+  height: 46px;
+  width: auto;
+  color: var(--logo-ink);
+}
+.shot-copy h1 {
+  margin: 40px 0 20px;
+  font: 900 54px / 1.16 var(--display);
+  text-wrap: balance;
+}
+.shot-copy:lang(zh) h1 {
+  font-size: 58px;
+  line-height: 1.24;
+}
+.shot-copy p {
+  max-width: 440px;
+  text-wrap: balance;
+  margin: 0;
+  white-space: pre-line;
+  color: var(--soft);
+  font: 23px / 1.5 var(--text);
+}
+.shot-art {
+  justify-self: end;
+}
+
+/* A made-up chat. */
+.chat {
+  width: 600px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #efeae2;
+  box-shadow:
+    0 0 0 1px rgb(42 41 38 / 0.1),
+    0 18px 50px rgb(42 41 38 / 0.16);
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px;
+  background: #fff;
+  color: #111b21;
+  font: 600 20px / 1.2 var(--text);
+}
+.chat-head i {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b8aa6, #9fb4c4);
+}
+.chat .wa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 18px 16px 22px;
+  zoom: 1.42;
+}
+.chat .wa-bubble {
+  max-width: 322px;
+}
+/* The preview bubble's room for the time, which a transcript pushes down. */
+.chat .wa-body:has([data-part="text"]) {
+  padding-bottom: 0;
+}
+.chat .wa-text {
+  padding: 7px 52px 9px 10px;
+  position: relative;
+}
+.chat .wa-text small {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  color: var(--wa-meta);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.popup {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px rgb(42 41 38 / 0.12),
+    0 18px 50px rgb(42 41 38 / 0.18);
+  zoom: 1.2;
+}
+
+.promo {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  width: 440px;
+  height: 280px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.promo .logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 900 62px / 1 var(--display);
+}
+.promo .logo svg {
+  height: 84px;
+}
+.promo p {
+  margin: 0;
+  font: 700 24px / 1.3 var(--display);
+}

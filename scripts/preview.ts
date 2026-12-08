@@ -23,7 +23,8 @@ export const PAGES: Record<string, [string, string]> = {
   "retest.html": ["retest.ts", "retest.html"],
 };
 
-for (const [page, [entry, shellFile]] of Object.entries(PAGES)) {
+/** Bundles preview/src/<entry> into one self-contained HTML file. */
+export async function buildPage(out: string, entry: string, shellFile: string): Promise<number> {
   await build({
     configFile: join(root, "vite.config.ts"),
     root,
@@ -50,7 +51,13 @@ for (const [page, [entry, shellFile]] of Object.entries(PAGES)) {
   const html = shell
     .replace("<!--style-->", "")
     .replace("<!--script-->", () => `<script>${js.replaceAll("</script", "<\\/script")}</script>`);
-  writeFileSync(join(root, "preview", page), html);
-  console.log(`wrote preview/${page} (${Math.round(html.length / 1024)} kB)`);
+  writeFileSync(out, html);
+  rmSync(tmp, { recursive: true, force: true });
+  return html.length;
 }
-rmSync(tmp, { recursive: true, force: true });
+
+if (import.meta.main)
+  for (const [page, [entry, shellFile]] of Object.entries(PAGES)) {
+    const size = await buildPage(join(root, "preview", page), entry, shellFile);
+    console.log(`wrote preview/${page} (${Math.round(size / 1024)} kB)`);
+  }
