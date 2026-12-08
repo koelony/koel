@@ -7,7 +7,7 @@ name and the one-line summary come from `src/i18n/`.
 - **Item ID:** `ijmojahaplbglgmngoboblemehojbfeb`, under the Koelony publisher
 - **Languages:** English; Chinese (Taiwan), which holds the Hong Kong text because the store has no
   Hong Kong option
-- **Website:** https://koelony.com/
+- **Website:** https://koelony.com/koel/
 - **Contact email** (public): ops@koelony.com
 - **Privacy policy:** https://koelony.com/privacy/#koel
 - **Images:** [`images/en`](images/en) and [`images/zh_HK`](images/zh_HK), drawn by `bun run store-images`

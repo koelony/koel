@@ -23,7 +23,7 @@ free space.
 2. Open [WhatsApp Web](https://web.whatsapp.com).
 3. Click **Transcribe** (轉文字) under a voice message.
 
-What's new is in the [changelog](CHANGELOG.md).
+More is at [koelony.com/koel](https://koelony.com/koel/), and what's new is in the [changelog](CHANGELOG.md).
 
 ## Develop
 
