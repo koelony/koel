@@ -4,13 +4,12 @@
   "extDescription": {
     "message": "Turns Cantonese voice messages in WhatsApp Web into text, on your own computer."
   },
-  "popupTagline": { "message": "Cantonese voice messages to text, on your device" },
+  "popupTagline": { "message": "Cantonese voice notes to text, on your device" },
 
   "sectionApps": { "message": "Chat apps" },
   "appWhatsapp": { "message": "WhatsApp Web" },
-  "appWhatsappHint": { "message": "Adds a Transcribe button to each voice message" },
+  "appWhatsappHint": { "message": "Adds Transcribe to each voice message" },
   "appTelegram": { "message": "Telegram Web" },
-  "appTelegramHint": { "message": "Not wired up yet" },
   "comingSoon": { "message": "Coming soon" },
 
   "sectionModel": { "message": "Speech model" },
@@ -38,11 +37,12 @@
     "message": "WebGPU isn’t available, so Koel can’t run the model. Update Chrome and turn on graphics acceleration in Settings, System."
   },
 
+  "sectionFeatured": { "message": "New from Koelony" },
+  "featuredTagline": { "message": "Speak Cantonese. Type in any app." },
+  "featuredNote": { "message": "Free, open source, Mac and Windows" },
+
   "sectionAbout": { "message": "About Koelony" },
   "aboutTagline": { "message": "Speech and language models for Hong Kong Cantonese." },
-  "aboutCredit": {
-    "message": "Model: Koelony’s Qwen3-ASR Cantonese (HK) fine-tune"
-  },
 
   "transcribe": { "message": "Transcribe" },
   "transcribing": { "message": "Transcribing…" },

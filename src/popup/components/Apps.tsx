@@ -3,9 +3,9 @@ import type { MessageKey, Translator } from "../../i18n";
 import { APPS, type AppId, type Settings } from "../../shared/settings";
 import { Section } from "./Section";
 
-const COPY: Record<AppId, { name: MessageKey; hint: MessageKey }> = {
+const COPY: Record<AppId, { name: MessageKey; hint?: MessageKey }> = {
   whatsapp: { name: "appWhatsapp", hint: "appWhatsappHint" },
-  telegram: { name: "appTelegram", hint: "appTelegramHint" },
+  telegram: { name: "appTelegram" },
 };
 
 /** The chat apps, a switch each; an app that is not wired yet is marked Coming soon. */
@@ -51,6 +51,7 @@ function App({
 }) {
   const nameId = useId();
   const hintId = useId();
+  const { name, hint } = COPY[id];
   return (
     <li className="flex items-center justify-between gap-3">
       <div className="grid min-w-0 gap-px">
@@ -58,22 +59,24 @@ function App({
           id={nameId}
           className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold ${wired ? "text-ink" : "text-soft"}`}
         >
-          {t(COPY[id].name)}
+          {t(name)}
           {!wired && (
             <span className="rounded-[4px] bg-surface-2 px-1.5 py-px font-bold font-display text-[0.6875rem]/[1.5] text-ink-2">
               {t("comingSoon")}
             </span>
           )}
         </span>
-        <span id={hintId} className="text-[0.8125rem] text-soft">
-          {t(COPY[id].hint)}
-        </span>
+        {hint && (
+          <span id={hintId} className="text-[0.8125rem] text-soft">
+            {t(hint)}
+          </span>
+        )}
       </div>
       <Switch
         on={on}
         disabled={!wired}
         labelledBy={nameId}
-        describedBy={hintId}
+        describedBy={hint && hintId}
         onChange={(next) => onToggle(id, next)}
       />
     </li>
@@ -90,7 +93,7 @@ function Switch({
   on: boolean;
   disabled: boolean;
   labelledBy: string;
-  describedBy: string;
+  describedBy?: string;
   onChange: (on: boolean) => void;
 }) {
   return (

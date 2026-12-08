@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { ABSENT, type ModelState } from "../shared/model";
 import type { AppId, Settings } from "../shared/settings";
-import { About, Footer } from "./components/About";
+import { About } from "./components/About";
 import { Apps } from "./components/Apps";
+import { Featured } from "./components/Featured";
 import { Header } from "./components/Header";
 import { Model } from "./components/Model";
 import type { PopupDeps, WebGpuState } from "./deps";
@@ -53,8 +54,8 @@ export function Popup({ deps }: { deps: PopupDeps }) {
       <Header t={t} version={deps.version} />
       <Apps t={t} settings={settings} onToggle={toggle} />
       <Model t={t} state={model} gpu={gpu} actions={deps.model} />
+      <Featured t={t} locale={deps.locale} />
       <About t={t} locale={deps.locale} />
-      <Footer t={t} />
     </div>
   );
 }
