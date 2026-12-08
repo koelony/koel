@@ -8,7 +8,7 @@ const box = (left: number, top: number, width: number, height: number): Box => (
   bottom: top + height,
 });
 
-// Real WhatsApp (Sennett's retest): a 280 px bubble, "0:10" at the left of the duration line and
+// Measured on real WhatsApp: a 280 px bubble, "0:10" at the left of the duration line and
 // the timestamp "14:39" at the right of the same line.
 const bubble = box(0, 0, 280, 70);
 const duration = box(50, 48, 24, 15);

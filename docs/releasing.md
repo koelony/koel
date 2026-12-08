@@ -71,8 +71,6 @@ CI runs `bun run release check` on every pull request. It fails when:
 
 Delete this section once it's done.
 
-- [ ] **Chrome Web Store account:** paid for. Still needs 2-step verification, the contact email and
-      the trader declaration.
-- [ ] **Open source or not:** to make the repository public, choose a license, add `LICENSE`, and
-      check the history for anything private. Until then, only Koelony can see GitHub releases.
-- [ ] **A last try** on the real WhatsApp Web, with the ZIP to be released.
+- [ ] **Chrome Web Store:** Google approves the first version.
+- [ ] **Public repository:** then protect `main`, and turn on secret scanning, push protection and
+      private vulnerability reporting.

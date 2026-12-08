@@ -1,5 +1,5 @@
 /**
- * Three ways to put Koel into a WhatsApp voice message, for Sennett to pick from. Each renders one
+ * Three ways to put Koel into a WhatsApp voice message, to pick from. Each renders one
  * state into a bubble (bubble.ts). In every option the transcript sits below the whole audio row
  * at the bubble's width, clears the hanging duration, and leaves room for the timestamp.
  *

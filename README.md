@@ -124,3 +124,11 @@ or 中文（台灣）shows Hong Kong Cantonese.
   regenerates them.
 - `src/fonts/*.woff2`: run `bun run fonts`.
 - `preview/popup-states.html`: run `bun run preview`.
+
+## License
+
+Koel's code is under the [Apache License 2.0](LICENSE). The Koelony, Koel and Munia names, logos and
+artwork are not included ([NOTICE](NOTICE)).
+
+Koel is not affiliated with WhatsApp or Meta. To report a security problem, see
+[SECURITY.md](SECURITY.md).

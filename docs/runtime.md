@@ -133,7 +133,7 @@ yet, so it is not the first choice.
    sets before switching.
 2. **wllama spike.** Run the GGUF Q4_K_M with mmproj in an extension page. Measure speed and CER
    against the int8 ONNX.
-3. **WhatsApp's markup.** The widget works on real WhatsApp Web (Sennett, 2026-11-24). Its
+3. **WhatsApp's markup.** The widget works on real WhatsApp Web (checked 2026-11-24). Its
    selectors and layout rules are tested on a copy of a real voice message
    (`test/fixtures/whatsapp-voice-message.html`); when WhatsApp changes its markup, refresh that
    fixture.
