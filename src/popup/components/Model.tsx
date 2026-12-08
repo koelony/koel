@@ -14,7 +14,7 @@ const DOT = {
 
 /**
  * The speech model in one row: name, status and size, and a single action (download, cancel,
- * delete with a confirm click, try again); a thin bar while downloading. WebGPU is mentioned only
+ * delete with a confirm click, try again); a thin bar while downloading. The name links to the model card. WebGPU is mentioned only
  * when it is missing, and then the download is disabled.
  */
 export function Model({
@@ -88,7 +88,16 @@ export function Model({
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-3">
           <div className="grid min-w-0 gap-0.5">
-            <p className="font-semibold text-ink">{t("modelName")}</p>
+            <p className="font-semibold">
+              <a
+                href={MODEL.card}
+                target="_blank"
+                rel="noopener"
+                className="text-ink no-underline hover:text-ink hover:underline"
+              >
+                {t("modelName")}
+              </a>
+            </p>
             <p
               role="status"
               data-status={state.status}

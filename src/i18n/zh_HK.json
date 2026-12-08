@@ -10,7 +10,6 @@
   "appWhatsapp": { "message": "WhatsApp Web" },
   "appWhatsappHint": { "message": "喺每段語音訊息旁邊加個「轉文字」掣" },
   "appTelegram": { "message": "Telegram Web" },
-  "appTelegramHint": { "message": "未接駁好" },
   "comingSoon": { "message": "即將推出" },
 
   "sectionModel": { "message": "語音模型" },
@@ -38,11 +37,12 @@
     "message": "用唔到 WebGPU，Koel 行唔到個模型。請更新 Chrome，再喺「設定」嘅「系統」開啟圖像加速。"
   },
 
+  "sectionFeatured": { "message": "Koelony 最新推出" },
+  "featuredTagline": { "message": "講廣東話，喺任何 app 都打到字。" },
+  "featuredNote": { "message": "免費開源，Mac 同 Windows 都用得" },
+
   "sectionAbout": { "message": "關於 Koelony" },
   "aboutTagline": { "message": "香港廣東話語音同語言模型。" },
-  "aboutCredit": {
-    "message": "模型：Koelony 微調嘅 Qwen3-ASR 廣東話（香港）"
-  },
 
   "transcribe": { "message": "轉文字" },
   "transcribing": { "message": "轉緊文字…" },

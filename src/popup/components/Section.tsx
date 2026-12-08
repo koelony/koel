@@ -4,7 +4,7 @@ import { type ReactNode, useId } from "react";
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="border-hair border-b px-[18px] py-3" aria-labelledby={id}>
+    <section className="border-hair border-b px-[18px] last:border-b-0 py-3" aria-labelledby={id}>
       <h2 id={id} className="mb-2 font-bold font-display text-[0.9375rem]/[1.3] text-ink">
         {title}
       </h2>
