@@ -66,11 +66,3 @@ CI runs `bun run release check` on every pull request. It fails when:
 - the name or summary is too long for the store;
 - a license is missing, or the build has debug code or source maps. After updating a dependency
   that ships in the extension, refresh `public/licenses/`.
-
-## Before the first public release
-
-Delete this section once it's done.
-
-- [ ] **Chrome Web Store:** Google approves the first version.
-- [ ] **Public repository:** then protect `main`, and turn on secret scanning, push protection and
-      private vulnerability reporting.

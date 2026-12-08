@@ -83,7 +83,9 @@ ${entry.changes.map((change) => `- ${change}`).join("\n")}
 
 ## Install
 
-You need Chrome 121 or later on a computer with WebGPU, and about 1.2 GB of free space.
+**[Get Koel from the Chrome Web Store](https://chromewebstore.google.com/detail/ijmojahaplbglgmngoboblemehojbfeb)**, and Chrome keeps it up to date. A new version gets there after Google's review.
+
+To install this version by hand:
 
 1. Download \`koel-${entry.version}.zip\` below and unzip it. Keep the folder: Chrome runs Koel from it.
 2. Open \`chrome://extensions\` and turn on **Developer mode**.
@@ -91,7 +93,7 @@ You need Chrome 121 or later on a computer with WebGPU, and about 1.2 GB of free
 4. Click Koel's icon and download the speech model (1.17 GB, once).
 5. Open or reload [WhatsApp Web](https://web.whatsapp.com).
 
-To update, replace the folder's contents with the new version, click the reload icon on Koel's card in \`chrome://extensions\`, then reload WhatsApp Web.
+To update by hand, replace the folder's contents with the new version, click the reload icon on Koel's card in \`chrome://extensions\`, then reload WhatsApp Web.
 
 \`SHA256SUMS\` lists the ZIP's checksum. In the folder you downloaded both to, run \`shasum -a 256 -c SHA256SUMS\`.
 `;
