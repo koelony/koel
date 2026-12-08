@@ -6,7 +6,9 @@ name and the one-line summary come from `src/i18n/`.
 - **Category:** Communication
 - **Languages:** English; Chinese (Hong Kong)
 - **Website:** https://koelony.com/
-- **Privacy policy:** https://koelony.com/privacy/ (add Koel to it first)
+- **Contact email** (public): ops@koelony.com
+- **Privacy policy:** https://koelony.com/privacy/#koel
+- **Images:** [`images/en`](images/en) and [`images/zh_HK`](images/zh_HK), drawn by `bun run store-images`
 
 ## Description, English
 

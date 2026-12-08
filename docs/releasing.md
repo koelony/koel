@@ -33,7 +33,8 @@ Agents: use the [release-koel skill](../.agents/skills/release-koel/SKILL.md).
 
 6. **Review the draft** on GitHub: the notes, the ZIP and `SHA256SUMS`. Try the ZIP. Then publish.
 7. **Upload the same ZIP** to the [Chrome Web Store](https://chrome.google.com/webstore/devconsole),
-   update the listing if [`store/listing.md`](../store/listing.md) changed, and submit it for
+   update the listing if [`store/listing.md`](../store/listing.md) or `store/images/` changed, and
+   submit it for
    review. Google's review can take a few days.
 
 Never move or reuse a tag that has been published: fix the problem and release the next version. If
@@ -70,12 +71,8 @@ CI runs `bun run release check` on every pull request. It fails when:
 
 Delete this section once it's done.
 
-- [ ] **Chrome Web Store account:** register a Koelony developer account (a one-time US$5 fee,
-      2-step verification, a contact email).
-- [ ] **Privacy policy:** add Koel to [koelony.com/privacy](https://koelony.com/privacy/). The store
-      requires one, and that page doesn't mention the extension yet.
-- [ ] **Store images:** at least one 1280×800 screenshot and a 440×280 promo tile. Use a made-up
-      chat, never a real one.
+- [ ] **Chrome Web Store account:** paid for. Still needs 2-step verification, the contact email and
+      the trader declaration.
 - [ ] **Open source or not:** to make the repository public, choose a license, add `LICENSE`, and
       check the history for anything private. Until then, only Koelony can see GitHub releases.
 - [ ] **A last try** on the real WhatsApp Web, with the ZIP to be released.
