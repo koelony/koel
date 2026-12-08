@@ -1,6 +1,7 @@
 {
   "name": "koel",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.1.0",
   "type": "module",
   "description": "Koel: a Chrome extension that transcribes Cantonese voice messages in web chat apps, in the browser.",

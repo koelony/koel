@@ -1,5 +1,5 @@
 /**
- * What Sennett checks before retesting, on one small page: the shipped WhatsApp widget
+ * What to check before a retest, on one small page: the shipped WhatsApp widget
  * (src/content/widget.ts, option C) in every state on a WhatsApp-like bubble, and the toolbar icon
  * in both sets on light and dark Chrome toolbars. scripts/preview.ts bundles it into
  * preview/retest.html. Sample texts are invented.
