@@ -3,7 +3,7 @@
 A Chrome extension that turns Cantonese voice messages in WhatsApp Web into text, **on your own
 computer**.
 
-**[Get Koel from the Chrome Web Store](https://chromewebstore.google.com/detail/ijmojahaplbglgmngoboblemehojbfeb)**
+**[Get Koel from the Chrome Web Store](https://chromewebstore.google.com/detail/koel/ijmojahaplbglgmngoboblemehojbfeb)**
 
 ![A Cantonese voice message in a chat, with its text below it](store/images/en/1-chat.png)
 

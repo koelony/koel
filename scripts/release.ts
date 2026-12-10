@@ -83,7 +83,7 @@ ${entry.changes.map((change) => `- ${change}`).join("\n")}
 
 ## Install
 
-**[Get Koel from the Chrome Web Store](https://chromewebstore.google.com/detail/ijmojahaplbglgmngoboblemehojbfeb)**, and Chrome keeps it up to date. A new version gets there after Google's review.
+**[Get Koel from the Chrome Web Store](https://chromewebstore.google.com/detail/koel/ijmojahaplbglgmngoboblemehojbfeb)**, and Chrome keeps it up to date. A new version gets there after Google's review.
 
 To install this version by hand:
 
