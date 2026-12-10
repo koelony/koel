@@ -5,12 +5,12 @@ description: Prepare, tag and draft a release of Koel, the Chrome extension - ve
 
 # Release Koel
 
-Follow [docs/releasing.md](../../../docs/releasing.md). It has the steps, the manual test list and what blocks the first public release. This skill only adds how an agent should go about it.
+Follow [docs/releasing.md](../../../docs/releasing.md). It has the steps and the manual test list. This skill only adds how an agent should go about it.
 
 ## Is it ready?
 
 1. On an up-to-date `main`: `bun install --frozen-lockfile && bun run check && bun run release pack`.
-2. Check open pull requests, CI on `main`, **Unreleased** in `CHANGELOG.md`, and "Before the first public release" in the guide.
+2. Check open pull requests, CI on `main`, and **Unreleased** in `CHANGELOG.md`.
 3. Answer yes or no first, then what is missing and who has to do it.
 
 ## Release
