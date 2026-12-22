@@ -21,7 +21,7 @@ const output = join(root, "release");
  * and the Web Store wants a reason, so a change here also changes store/listing.md.
  */
 export const ACCESS = {
-  permissions: ["offscreen", "storage", "unlimitedStorage"],
+  permissions: ["identity", "offscreen", "storage", "unlimitedStorage"],
   hosts: ["https://demo.koelony.com/*"],
   pages: ["https://web.whatsapp.com/*"],
 };
@@ -101,6 +101,7 @@ To update by hand, replace the folder's contents with the new version, click the
 
 type Manifest = {
   manifest_version: number;
+  key?: string;
   version: string;
   name: string;
   description: string;
@@ -127,6 +128,7 @@ export function buildProblems(dir: string, version: string): string[] {
   if (manifest.manifest_version !== 3) problems.push("the manifest is not version 3");
   if (manifest.version !== version)
     problems.push(`the manifest says ${manifest.version}, package.json ${version}`);
+  if (manifest.key) problems.push("the manifest has a key, which the store refuses");
 
   const same = (a: string[] = [], b: string[] = []) =>
     JSON.stringify([...new Set(a)].sort()) === JSON.stringify([...b].sort());

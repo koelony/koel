@@ -21,11 +21,17 @@ export function Model({
   t,
   state,
   gpu,
+  needed,
+  primary,
   actions,
 }: {
   t: Translator;
   state: ModelState;
   gpu: WebGpuState;
+  /** Koelony Cloud needs neither the model nor WebGPU: with it, nothing here is a problem. */
+  needed: boolean;
+  /** Downloading is what the popup asks for now, so it gets the red button. */
+  primary: boolean;
   actions: Pick<PopupDeps["model"], "download" | "cancel" | "remove">;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -49,11 +55,12 @@ export function Model({
               : "statusAbsent",
         );
   const noGpu = gpu.status === "missing";
+  const problem = needed && state.status === "error";
 
   let action: ReactNode;
   if (state.status === "absent" || state.status === "error") {
     action = (
-      <Button variant="solid" disabled={noGpu} onClick={actions.download}>
+      <Button variant={primary ? "solid" : "line"} disabled={noGpu} onClick={actions.download}>
         {t(state.status === "error" ? "retryDownload" : "downloadModel")}
       </Button>
     );
@@ -101,12 +108,12 @@ export function Model({
             <p
               role="status"
               data-status={state.status}
-              className={`flex flex-wrap items-center gap-x-2 text-[0.8125rem] ${state.status === "error" ? "text-red-text" : "text-ink-2"}`}
+              className={`flex flex-wrap items-center gap-x-2 text-[0.8125rem] ${problem ? "text-red-text" : "text-ink-2"}`}
             >
               {/* Each part stays whole; the size moves under the status rather than under the button. */}
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <span
-                  className={`size-[7px] flex-none rounded-full ${DOT[state.status]}`}
+                  className={`size-[7px] flex-none rounded-full ${DOT[state.status === "error" && !problem ? "absent" : state.status]}`}
                   aria-hidden="true"
                 />
                 {status}
@@ -138,11 +145,17 @@ export function Model({
         {state.status === "error" && state.message && (
           <p className="wrap-anywhere text-[0.8125rem] text-soft">{state.message}</p>
         )}
-        {noGpu && (
-          <p role="alert" className="border-eye border-l-2 pl-[9px] text-[0.8125rem] text-red-text">
-            {t("webgpuMissingHelp")}
-          </p>
-        )}
+        {noGpu &&
+          (needed ? (
+            <p
+              role="alert"
+              className="border-eye border-l-2 pl-[9px] text-[0.8125rem] text-red-text"
+            >
+              {t("webgpuMissingHelp")}
+            </p>
+          ) : (
+            <p className="text-[0.8125rem] text-soft">{t("webgpuMissingHelp")}</p>
+          ))}
       </div>
     </Section>
   );

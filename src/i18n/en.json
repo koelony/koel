@@ -2,15 +2,73 @@
   "htmlLang": { "message": "en", "description": "The lang attribute of the copy" },
   "extName": { "message": "Koel" },
   "extDescription": {
-    "message": "Turns Cantonese voice messages in WhatsApp Web into text, on your own computer."
+    "message": "Turns Cantonese voice messages in WhatsApp Web into text, on your own computer or with Koelony Cloud."
   },
-  "popupTagline": { "message": "Cantonese voice notes to text, on your device" },
+  "popupTagline": { "message": "Cantonese voice messages to text" },
 
   "sectionApps": { "message": "Chat apps" },
   "appWhatsapp": { "message": "WhatsApp Web" },
   "appWhatsappHint": { "message": "Adds Transcribe to each voice message" },
   "appTelegram": { "message": "Telegram Web" },
   "comingSoon": { "message": "Coming soon" },
+
+  "sectionSource": { "message": "Where Koel transcribes" },
+  "sourceLocal": { "message": "This computer" },
+  "sourceLocalHint": { "message": "Voice messages never leave your computer." },
+  "sourceCloud": { "message": "Koelony Cloud" },
+  "sourceCloudHint": { "message": "No model to download. Needs a Koelony account." },
+  "cloudConsent": {
+    "message": "When you click Transcribe, Koel sends that voice message to Koelony, which turns it into text. The words count towards your weekly Cloud words, shared with Munia."
+  },
+  "privacyLink": { "message": "Privacy" },
+  "useCloud": { "message": "Use Koelony Cloud" },
+  "keepLocal": { "message": "Not now" },
+  "signInGoogle": { "message": "Sign in with Google" },
+  "signInHint": { "message": "Use the same account as in Munia. If you’re new, this creates one." },
+  "signingIn": { "message": "Use the Google window to finish signing in." },
+  "signOut": { "message": "Sign out" },
+  "planFree": { "message": "Free plan" },
+  "planLite": { "message": "Lite plan" },
+  "wordsLeft": {
+    "message": "$LEFT$ of $LIMIT$ free words left this week",
+    "placeholders": {
+      "left": { "content": "$1", "example": "1,234" },
+      "limit": { "content": "$2", "example": "2,000" }
+    }
+  },
+  "wordsUsedLabel": { "message": "Free Cloud words left this week" },
+  "wordsReset": {
+    "message": "Shared with Munia. Resets $DATE$ (Hong Kong time).",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "wordsBonus": {
+    "message": "Plus $WORDS$ bonus words",
+    "placeholders": { "words": { "content": "$1", "example": "500" } }
+  },
+  "wordsRecent": {
+    "message": "$WORDS$ words in the last 7 days",
+    "placeholders": { "words": { "content": "$1", "example": "500" } }
+  },
+  "wordsStale": { "message": "Couldn’t reach Koelony Cloud, so this may be out of date." },
+  "wordsUnknown": { "message": "Couldn’t load your Cloud words. Check your connection." },
+  "noWords": {
+    "message": "Your free Cloud words, shared with Munia, are used up. They reset $DATE$ (Hong Kong time).",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "seePlans": { "message": "See plans" },
+  "useThisComputer": { "message": "Use this computer" },
+  "manageAccount": { "message": "Manage account" },
+  "noticeExpired": { "message": "You’ve been signed out. Sign in again to use Koelony Cloud." },
+  "noticeFailed": { "message": "Couldn’t sign in. Try again." },
+  "noticeOffline": {
+    "message": "Couldn’t reach Koelony Cloud. Check your connection, then try again."
+  },
+  "noticeUnavailable": { "message": "Sign-in isn’t available right now. Try again later." },
+  "noticeTooMany": { "message": "Too many sign-in attempts. Try again in five minutes." },
+  "noticeStoreOnly": { "message": "Sign-in only works in Koel from the Chrome Web Store." },
+  "noticeUpdateChrome": {
+    "message": "Signing in needs Chrome 140 or later. Update Chrome, then try again."
+  },
 
   "sectionModel": { "message": "Speech model" },
   "modelName": { "message": "Qwen3-ASR 0.6B Cantonese (HK)" },
@@ -57,5 +115,26 @@
   "errNoModel": { "message": "Download the model in the Koel popup first." },
   "errNoAudio": { "message": "Couldn’t get the audio. Play the message once, then try again." },
   "errFailed": { "message": "Couldn’t transcribe this message." },
-  "errNoWebgpu": { "message": "WebGPU is not available in this browser." }
+  "errNoWebgpu": { "message": "WebGPU is not available in this browser." },
+  "errSignedOut": {
+    "message": "You’ve been signed out of Koelony Cloud. Click Koel’s icon to sign in again or use this computer."
+  },
+  "errNoWords": {
+    "message": "Your free Cloud words, shared with Munia, are used up. They reset $DATE$ (Hong Kong time). To carry on now, click Koel’s icon to use this computer or see plans.",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "errRateLimited": {
+    "message": "Koelony Cloud has had too many requests from your account. Wait a minute, then retry."
+  },
+  "errCloudBusy": { "message": "Koelony Cloud is busy. Retry in a moment." },
+  "errCloudUnavailable": {
+    "message": "Koelony Cloud isn’t available right now. Retry later, or click Koel’s icon to use this computer."
+  },
+  "errOffline": { "message": "Couldn’t reach Koelony Cloud. Check your connection, then retry." },
+  "errPartial": {
+    "message": "The rest of this message is missing. $REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "Koelony Cloud is busy. Retry in a moment." }
+    }
+  }
 }

@@ -8,6 +8,7 @@
  *   row. The bubble grows to hold it, and the timestamp stays where WhatsApp put it, on the
  *   duration's line (it is positioned against the bottom of a box the transcript grows, so it is
  *   pinned back while the transcript shows). The copy button sits at the bubble's bottom right.
+ * - When Koelony Cloud stops part of the way, the text so far shows with the error under it.
  * - Fonts come from WhatsApp; colours are read from the bubble itself (its text and its timestamp),
  *   so light, dark, incoming and outgoing all match without knowing WhatsApp's palette.
  *
@@ -17,6 +18,7 @@
  */
 
 import { chromeT, type MessageKey } from "../i18n";
+import { formatReset } from "../shared/account";
 import type { TranscribeResult } from "../shared/messages";
 import { actionSpot } from "./placement";
 import type { QueuedWork } from "./transcription-queue";
@@ -24,19 +26,38 @@ import widgetCss from "./widget.css?inline";
 
 export const HOST_TAG = "koel-transcribe";
 
-const ERRORS: Record<string, MessageKey> = {
+const ERRORS: Record<Failure["error"], MessageKey> = {
   "no-model": "errNoModel",
   "no-webgpu": "errNoWebgpu",
   "no-audio": "errNoAudio",
   failed: "errFailed",
+  "signed-out": "errSignedOut",
+  "no-words": "errNoWords",
+  "rate-limited": "errRateLimited",
+  "cloud-busy": "errCloudBusy",
+  "cloud-unavailable": "errCloudUnavailable",
+  offline: "errOffline",
 };
+
+/** Why a run failed, in a sentence or two. */
+function reasonFor(res: Result): string {
+  if (res.ok) return chromeT("errFailed");
+  if (res.error === "no-words") {
+    const date = formatReset(res.resetsAt, chromeT("htmlLang"));
+    // The sentence is about that date; without one it would have a hole in it.
+    return date ? chromeT("errNoWords", [date]) : chromeT("errCloudUnavailable");
+  }
+  return chromeT(ERRORS[res.error] ?? "errFailed");
+}
 
 const GLYPH_TEXT = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h4M11 7h9M4 12h11M18 12h2M4 17h7"/></svg>`;
 const GLYPH_RETRY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg>`;
 const GLYPH_COPY = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`;
 const GLYPH_DONE = `<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
-type Result = TranscribeResult | { ok: false; error: "no-audio" };
+export type Result = TranscribeResult | { ok: false; error: "no-audio"; partial?: string };
+/** A failed run. `partial` is the text there is all the same: this run's, or an earlier one's. */
+export type Failure = Extract<Result, { ok: false }>;
 export type GetText = () => Promise<Result> | QueuedWork<Result>;
 
 /** Where the widget goes, from the detector (whatsapp-dom.ts). */
@@ -72,7 +93,9 @@ function sample(el: HTMLElement, p: Placement): void {
     set("--koel-meta-lh", css(p.duration).lineHeight);
     const hang =
       p.duration.getBoundingClientRect().bottom - p.anchor.getBoundingClientRect().bottom;
-    set("--koel-clear", `${Math.max(0, Math.ceil(hang)) + 6}px`);
+    // Measured in viewport pixels, set in CSS pixels. Chrome before 128 measures in CSS pixels.
+    const zoom = p.anchor.currentCSSZoom || 1;
+    set("--koel-clear", `${Math.max(0, Math.ceil(hang / zoom)) + 6}px`);
   }
 }
 
@@ -119,6 +142,8 @@ type Phase = "idle" | "working" | "shown" | "hidden" | "failed";
 /** Restored state when a message remounts after switching chats or scrolling back into view. */
 export type InitialState = {
   transcript?: string;
+  /** The last run failed after some text: that text, the reason and Retry come back. */
+  failure?: Failure;
   pending?: ReturnType<GetText>;
 };
 
@@ -257,7 +282,13 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
 
   const para = document.createElement("p");
   para.setAttribute("aria-live", "polite");
+  /** Under a transcript that stopped part of the way: why. Empty otherwise. */
+  const note = document.createElement("p");
+  note.className = "error";
+  note.setAttribute("aria-live", "polite");
   let transcript = initial?.transcript ?? "";
+  /** What a failed run got before it stopped. It shows until a later run gets the whole text. */
+  let partial = initial?.failure?.partial ?? "";
 
   const copy = document.createElement("button");
   copy.type = "button";
@@ -268,7 +299,7 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   copy.addEventListener("click", async (e) => {
     e.stopPropagation();
     try {
-      await navigator.clipboard.writeText(transcript);
+      await navigator.clipboard.writeText(transcript || partial);
       copy.innerHTML = GLYPH_DONE;
       copy.title = chromeT("copied");
       setTimeout(() => {
@@ -279,14 +310,14 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
       // No clipboard access here: the text is selectable all the same.
     }
   });
-  text.root.append(para, copy);
+  text.root.append(para, copy, note);
 
   const showPosition = (position: number) => {
     busy.textContent =
       position > 0 ? chromeT("queuedPosition", [String(position)]) : chromeT("transcribing");
   };
 
-  const render = (phase: Phase, error?: MessageKey) => {
+  const render = (phase: Phase, reason = "") => {
     sample(action.el, p);
     btn.hidden = phase === "working";
     busy.hidden = phase !== "working";
@@ -301,14 +332,17 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
     btn.append(label);
     btn.setAttribute("aria-expanded", String(phase === "shown"));
 
-    if (phase === "shown" || phase === "failed") {
+    if (phase === "shown" || phase === "failed" || (phase === "working" && partial)) {
       if (text.el.previousElementSibling !== textAfter()) textAfter().after(text.el);
       sample(text.el, p);
       matchInsets(text.el, p);
       text.el.hidden = false;
-      para.className = phase === "shown" ? "text" : "error";
-      para.textContent = phase === "shown" ? transcript : chromeT(error ?? "errFailed");
-      copy.hidden = phase === "failed";
+      const words = phase === "shown" ? transcript : partial;
+      para.className = words ? "text" : "error";
+      // Left alone while it is the same, so that a retry doesn't make screen readers repeat it.
+      if (para.textContent !== (words || reason)) para.textContent = words || reason;
+      copy.hidden = !words;
+      note.textContent = words && reason ? chromeT("errPartial", [reason]) : "";
     } else if (text.el.isConnected) {
       text.el.hidden = true;
     }
@@ -318,9 +352,9 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
   };
 
   let phase: Phase = "idle";
-  const go = (next: Phase, error?: MessageKey) => {
+  const go = (next: Phase, reason?: string) => {
     phase = next;
-    render(next, error);
+    render(next, reason);
   };
 
   const settleRun = async (work: ReturnType<GetText>) => {
@@ -352,7 +386,9 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
       transcript = res.text;
       go("shown");
     } else {
-      go("failed", ERRORS[res.ok ? "failed" : res.error] ?? "errFailed");
+      // A retry that fails sooner, say while signed out, keeps the text there already is.
+      partial = (!res.ok && res.partial) || partial;
+      go("failed", reasonFor(res));
     }
   };
 
@@ -373,6 +409,8 @@ export function mountWidget(p: Placement, getText: GetText, initial?: InitialSta
     go("shown");
   } else if (initial?.pending) {
     void settleRun(initial.pending);
+  } else if (initial?.failure) {
+    go("failed", reasonFor(initial.failure));
   } else {
     go("idle");
   }

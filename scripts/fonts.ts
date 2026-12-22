@@ -17,7 +17,7 @@ const dir = join(import.meta.dir, "..", "src", "fonts");
 const FAMILY = "Chiron GoRound TC";
 const LATIN =
   " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
-  "©·×–—‘’“”…";
+  "©·×‘’“”…";
 const UA_WOFF2 =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 

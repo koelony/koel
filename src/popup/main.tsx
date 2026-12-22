@@ -3,9 +3,10 @@ import "./app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { chromeT } from "../i18n";
+import { ACCOUNT_KEY, type AccountState, SIGNED_OUT } from "../shared/account";
 import { reportDevError, watchDevErrors } from "../shared/dev-log";
 import type { SchemeReport } from "../shared/icon";
-import { send } from "../shared/messages";
+import { send, sendAccount } from "../shared/messages";
 import { loadModelState, onModelStateChange } from "../shared/model-state";
 import { loadSettings, onSettingsChange, setAppEnabled } from "../shared/settings";
 import { checkWebGpu } from "../shared/webgpu";
@@ -14,6 +15,16 @@ import { Popup } from "./Popup";
 
 if (__KOEL_DEBUG__) {
   watchDevErrors(window, (event, error) => reportDevError("popup", event, error));
+}
+
+/** The service worker stores every change to the account; the popup only reads it. */
+function onAccountChange(cb: (state: AccountState) => void): () => void {
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === "local" && ACCOUNT_KEY in changes)
+      cb((changes[ACCOUNT_KEY].newValue as AccountState | undefined) ?? SIGNED_OUT);
+  };
+  chrome.storage.onChanged.addListener(listener);
+  return () => chrome.storage.onChanged.removeListener(listener);
 }
 
 const deps: PopupDeps = {
@@ -27,6 +38,13 @@ const deps: PopupDeps = {
     download: () => void send({ type: "model:download" }),
     cancel: () => void send({ type: "model:cancel" }),
     remove: () => void send({ type: "model:delete" }),
+  },
+  account: {
+    load: () => sendAccount({ type: "account:get" }),
+    onChange: onAccountChange,
+    signIn: () => void sendAccount({ type: "account:sign-in" }),
+    signOut: () => void sendAccount({ type: "account:sign-out" }),
+    use: (source) => void sendAccount({ type: "account:use", source }),
   },
   webgpu: () => checkWebGpu(),
 };

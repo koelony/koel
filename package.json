@@ -19,7 +19,8 @@
     "store-images": "bun scripts/store-images.ts",
     "fonts": "bun scripts/fonts.ts",
     "release": "bun scripts/release.ts",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "e2e:cloud": "node e2e/cloud.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

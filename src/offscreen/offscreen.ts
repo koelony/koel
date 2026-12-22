@@ -1,6 +1,7 @@
 /**
- * The offscreen document: downloads the model and (src/offscreen/asr) runs it. It lives as long as
- * the browser session, so a download keeps going after the popup closes.
+ * The offscreen document: downloads the model and (src/offscreen/asr) runs it, or has Koelony Cloud
+ * turn a voice message into text (cloud.ts) when the user has chosen that. It lives as long as the
+ * browser session, so a download keeps going after the popup closes.
  *
  * An offscreen document gets chrome.runtime and nothing else, so it cannot write chrome.storage:
  * it posts every state change to the service worker, which stores it for the popup. It also reports
@@ -14,6 +15,7 @@ import type { OffscreenRequest, StateReport, TranscribeResult } from "../shared/
 import { ABSENT, type ModelState } from "../shared/model";
 import { pcm16Base64ToFloat } from "../shared/pcm";
 import { type AsrEngine, EngineError, OrtWorkerEngine } from "./asr/engine";
+import { forgetCloud, stopCloud, transcribeInCloud } from "./cloud";
 import { cachedBytes, download, removeModel } from "./download";
 
 if (__KOEL_DEBUG__) {
@@ -94,8 +96,10 @@ async function transcribe(pcm16: string): Promise<TranscribeResult> {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg: OffscreenRequest, sender, sendResponse) => {
   if (msg?.target !== "offscreen") return false;
+  // A content script's messages reach this document too. Its requests go through the service worker.
+  if (sender.id !== chrome.runtime.id || sender.tab) return false;
   const reply = (p: Promise<unknown>) =>
     p.then(sendResponse, (e) => {
       if (__KOEL_DEBUG__) void reportDevError("offscreen", msg.type, e);
@@ -123,6 +127,21 @@ chrome.runtime.onMessage.addListener((msg: OffscreenRequest, _sender, sendRespon
     case "transcribe":
       reply(transcribe(msg.pcm16));
       return true;
+    case "cloud:transcribe":
+      reply(transcribeInCloud(msg));
+      return true;
+    case "cloud:stop":
+      stopCloud();
+      sendResponse({ ok: true });
+      return false;
+    case "cloud:forget":
+      forgetCloud();
+      sendResponse({ ok: true });
+      return false;
+    case "cloud:cancel":
+      stopCloud("failed");
+      sendResponse({ ok: true });
+      return false;
     default:
       return false;
   }

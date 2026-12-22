@@ -17,11 +17,15 @@ export function floatToPcm16Base64(samples: Float32Array): string {
   return btoa(bin);
 }
 
-export function pcm16Base64ToFloat(b64: string): Float32Array {
+export function pcm16FromBase64(b64: string): Int16Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  return new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+}
+
+export function pcm16Base64ToFloat(b64: string): Float32Array {
+  const pcm = pcm16FromBase64(b64);
   const out = new Float32Array(pcm.length);
   for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / (pcm[i] < 0 ? 0x8000 : 0x7fff);
   return out;

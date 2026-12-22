@@ -107,6 +107,11 @@ test("a build that Chrome or the store would not take is refused", () => {
   );
   expect(problem(() => put("assets/b.js", "//# sourceMappingURL=data:,"))).toContain("source map");
   expect(problem(() => put("icons/.DS_Store", ""))).toContain(".DS_Store");
+  expect(
+    problem(() =>
+      put("manifest.json", JSON.stringify({ ...manifest, version: "0.3.0", key: "MIIB" })),
+    ),
+  ).toContain("has a key");
   for (const more of [
     { permissions: [...manifest.permissions, "tabs"] },
     { host_permissions: ["<all_urls>"] },
