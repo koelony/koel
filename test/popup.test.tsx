@@ -265,8 +265,8 @@ test("picking this computer switches at once", async () => {
 // ---------------- the account ----------------
 
 test("the time the words reset, in English", () => {
-  // Older versions of ICU also put a comma after the day of the week.
-  expect(RESET_EN.replace("Mon,", "Mon")).toBe("Mon 29 Dec, 00:00");
+  // Other versions of ICU, such as the one in macOS, put "at" or one more comma in it.
+  expect(RESET_EN.replace("Mon,", "Mon").replace(" at ", ", ")).toBe("Mon 29 Dec, 00:00");
 });
 
 test("the account: who, which plan, the words left, when they reset, manage, sign out", async () => {
@@ -287,7 +287,10 @@ test("the account shows on this computer too", async () => {
   const p = await open({ account: { account: FREE }, locale: "zh_HK" });
   expect(p.radio("sourceLocal").checked).toBe(true);
   expect(p.says("wordsLeft", ["1,234", "2,000"])).toBe(true);
-  expect(p.says("wordsReset", ["12月29日週一 00:00"])).toBe(true);
+  const reset = formatReset(RESET, "zh-HK");
+  // The ICU in macOS also puts a space before the day of the week.
+  expect(reset.replace("日 週", "日週")).toBe("12月29日週一 00:00");
+  expect(p.says("wordsReset", [reset])).toBe(true);
   expect(p.offers("signOut")).toBe(true);
 });
 

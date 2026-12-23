@@ -206,7 +206,8 @@ test("no words left says when they come back, in Hong Kong time", async () => {
   const { btn, textHost } = mount(async () => ({ ok: false, error: "no-words", resetsAt: RESET }));
   btn()?.click();
   await settle();
-  const { error } = shown(textHost);
+  // The ICU in macOS also puts a space before the day of the week.
+  const error = shown(textHost).error?.replace("日 週", "日週");
   expect(error).toBe(fromDict(DICTS.zh_HK)("errNoWords", ["12月28日週一 00:00"]));
   expect(error).toContain("12月28日週一 00:00");
   expect(btn()?.textContent).toBe("再試");
