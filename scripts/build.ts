@@ -28,6 +28,10 @@ const watch = process.argv.includes("--watch");
 const debug = process.argv.includes("--debug");
 const define = { __KOEL_DEBUG__: JSON.stringify(debug) };
 
+/** The Web Store item's public key: with it an unpacked build gets the store's ID, for sign-in. */
+const STORE_KEY =
+  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxOZi3wKeNaYki4skvpdbzEJO+CczZJIpd+CUk1Hyj+T506gND6xAkDHo+yGBv0ZUBJp3uf3W9NaHBfsne5EQujtPrKBp1H776BEKjdXft4CamgdMi5/8grTEkNUxUuSVxIUmFObRlcAnuwhjVUyeVv/wKHyVDbjJB9KvnF9/iZyL/eZGPxU2vaqpia1JgSDxKQLbnA8cD06CWCwQoeiJxSj0omC49jRQnVtBHc3zaIcE79CHXUZuqRaUBJANEF5ZZnRjVG+GZDyiGmwG3JiNWY/j2H86K+Hn2Ra6Ki0EsMgD6bjmqtuaJR8ZoCGHadjtY6huPTPo646iyNoW+q231QIDAQAB";
+
 /** Content scripts: [entry under src/, output path under dist/]. */
 export const CONTENT_SCRIPTS: [string, string][] = [
   ["content/whatsapp.ts", "content/whatsapp.js"],
@@ -89,12 +93,20 @@ function contentConfig(entry: string, file: string): InlineConfig {
   };
 }
 
-export function writeManifest(): void {
+export function manifestFor(debug: boolean) {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const manifest = JSON.parse(readFileSync(join(src, "manifest.json"), "utf8"));
   manifest.version = pkg.version;
-  if (debug) manifest.host_permissions.push(`http://${DEV_LOG_HOST}/*`);
-  writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (debug) {
+    manifest.host_permissions.push(`http://${DEV_LOG_HOST}/*`);
+    // The store refuses a key, so only a --debug build has it.
+    manifest.key = STORE_KEY;
+  }
+  return manifest;
+}
+
+export function writeManifest(): void {
+  writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifestFor(debug), null, 2)}\n`);
 }
 
 /** src/i18n/<locale>.json are the source; Chrome wants _locales/<locale>/messages.json. */

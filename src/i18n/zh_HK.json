@@ -2,15 +2,69 @@
   "htmlLang": { "message": "zh-Hant-HK", "description": "The lang attribute of the copy" },
   "extName": { "message": "Koel" },
   "extDescription": {
-    "message": "喺 WhatsApp Web 將廣東話語音訊息轉做文字，喺你自己部電腦度做。"
+    "message": "喺 WhatsApp Web 將廣東話語音訊息轉做文字，可以喺你自己部電腦度做，亦可以用 Koelony Cloud。"
   },
-  "popupTagline": { "message": "廣東話語音訊息轉文字，唔使上載" },
+  "popupTagline": { "message": "廣東話語音訊息轉文字" },
 
   "sectionApps": { "message": "聊天 app" },
   "appWhatsapp": { "message": "WhatsApp Web" },
   "appWhatsappHint": { "message": "喺每段語音訊息旁邊加個「轉文字」掣" },
   "appTelegram": { "message": "Telegram Web" },
   "comingSoon": { "message": "即將推出" },
+
+  "sectionSource": { "message": "喺邊度轉文字" },
+  "sourceLocal": { "message": "呢部電腦" },
+  "sourceLocalHint": { "message": "語音訊息唔會離開你部電腦。" },
+  "sourceCloud": { "message": "Koelony Cloud" },
+  "sourceCloudHint": { "message": "唔使下載模型，要有 Koelony 帳戶。" },
+  "cloudConsent": {
+    "message": "你撳「轉文字」嗰陣，Koel 會將嗰段語音訊息傳送畀 Koelony 轉做文字。字數會計入你每星期嘅雲端字數，同 Munia 共用。"
+  },
+  "privacyLink": { "message": "私隱" },
+  "useCloud": { "message": "用 Koelony Cloud" },
+  "keepLocal": { "message": "暫時唔用" },
+  "signInGoogle": { "message": "用 Google 登入" },
+  "signInHint": { "message": "用返你喺 Munia 用嘅帳戶。未有帳戶就會幫你開一個。" },
+  "signingIn": { "message": "請喺 Google 視窗完成登入。" },
+  "signOut": { "message": "登出" },
+  "planFree": { "message": "免費方案" },
+  "planLite": { "message": "Lite 方案" },
+  "wordsLeft": {
+    "message": "今個星期 $LIMIT$ 個免費字，仲有 $LEFT$ 個",
+    "placeholders": {
+      "left": { "content": "$1", "example": "1,234" },
+      "limit": { "content": "$2", "example": "2,000" }
+    }
+  },
+  "wordsUsedLabel": { "message": "今個星期剩餘嘅免費雲端字數" },
+  "wordsReset": {
+    "message": "同 Munia 共用，香港時間 $DATE$ 重設。",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "wordsBonus": {
+    "message": "另有 $WORDS$ 個額外字數",
+    "placeholders": { "words": { "content": "$1", "example": "500" } }
+  },
+  "wordsRecent": {
+    "message": "過去 7 日用咗 $WORDS$ 個字",
+    "placeholders": { "words": { "content": "$1", "example": "500" } }
+  },
+  "wordsStale": { "message": "連接唔到 Koelony Cloud，以上字數未必係最新。" },
+  "wordsUnknown": { "message": "攞唔到你嘅雲端字數，請檢查網絡連線。" },
+  "noWords": {
+    "message": "你同 Munia 共用嘅免費雲端字數用晒，香港時間 $DATE$ 重設。",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "seePlans": { "message": "睇方案" },
+  "useThisComputer": { "message": "用返呢部電腦" },
+  "manageAccount": { "message": "管理帳戶" },
+  "noticeExpired": { "message": "登入已到期。要用 Koelony Cloud，請重新登入。" },
+  "noticeFailed": { "message": "登入唔到，請再試。" },
+  "noticeOffline": { "message": "連接唔到 Koelony Cloud。請檢查網絡連線，再試一次。" },
+  "noticeUnavailable": { "message": "暫時登入唔到，請遲啲再試。" },
+  "noticeTooMany": { "message": "登入得太密，請五分鐘後再試。" },
+  "noticeStoreOnly": { "message": "要用 Chrome 線上應用程式商店版本嘅 Koel 先登入到。" },
+  "noticeUpdateChrome": { "message": "要 Chrome 140 或以上先登入到。請更新 Chrome 再試。" },
 
   "sectionModel": { "message": "語音模型" },
   "modelName": { "message": "Qwen3-ASR 0.6B 廣東話（香港）" },
@@ -57,5 +111,24 @@
   "errNoModel": { "message": "請先喺 Koel 彈出視窗下載模型。" },
   "errNoAudio": { "message": "攞唔到段錄音。播一次，再試吓。" },
   "errFailed": { "message": "轉唔到呢段語音。" },
-  "errNoWebgpu": { "message": "呢個瀏覽器用唔到 WebGPU。" }
+  "errNoWebgpu": { "message": "呢個瀏覽器用唔到 WebGPU。" },
+  "errSignedOut": {
+    "message": "你已經登出 Koelony Cloud。撳 Koel 圖示重新登入，或者用返呢部電腦。"
+  },
+  "errNoWords": {
+    "message": "你同 Munia 共用嘅免費雲端字數用晒，香港時間 $DATE$ 重設。想即刻用，可以撳 Koel 圖示，用返呢部電腦或者睇方案。",
+    "placeholders": { "date": { "content": "$1", "example": "Mon 29 Dec, 00:00" } }
+  },
+  "errRateLimited": { "message": "你個帳戶向 Koelony Cloud 發出太多請求。等一分鐘再試。" },
+  "errCloudBusy": { "message": "Koelony Cloud 而家好繁忙，等陣再試。" },
+  "errCloudUnavailable": {
+    "message": "Koelony Cloud 暫時用唔到。遲啲再試，或者撳 Koel 圖示用返呢部電腦。"
+  },
+  "errOffline": { "message": "連接唔到 Koelony Cloud。請檢查網絡連線，再試一次。" },
+  "errPartial": {
+    "message": "呢段語音後面嗰部分未轉到。$REASON$",
+    "placeholders": {
+      "reason": { "content": "$1", "example": "Koelony Cloud 而家好繁忙，等陣再試。" }
+    }
+  }
 }

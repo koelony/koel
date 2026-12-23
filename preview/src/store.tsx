@@ -12,6 +12,7 @@ import { DICTS, fromDict, type UiLocale } from "../../src/i18n";
 import appCss from "../../src/popup/app.css?inline";
 import type { PopupDeps } from "../../src/popup/deps";
 import { Popup } from "../../src/popup/Popup";
+import { SIGNED_OUT } from "../../src/shared/account";
 import { MODEL } from "../../src/shared/model";
 import { DEFAULTS } from "../../src/shared/settings";
 import storeCss from "./store.css?inline";
@@ -85,8 +86,8 @@ const COPY: Record<string, { title: [string, string]; body: [string, string] }> 
   private: {
     title: ["Your voice messages stay on your computer", "語音訊息只留喺你部電腦"],
     body: [
-      "The speech model runs in your browser. Free, with no account.",
-      "語音模型喺你嘅瀏覽器行。\n免費，唔使開帳戶。",
+      "The speech model runs in your browser. Free, with no account. Nothing is uploaded unless you choose Koelony Cloud.",
+      "語音模型喺你嘅瀏覽器行。\n免費，唔使開帳戶。\n揀咗 Koelony Cloud 先會上載。",
     ],
   },
 };
@@ -151,6 +152,13 @@ const deps: PopupDeps = {
     download: () => {},
     cancel: () => {},
     remove: () => {},
+  },
+  account: {
+    load: async () => SIGNED_OUT,
+    onChange: () => () => {},
+    signIn: () => {},
+    signOut: () => {},
+    use: () => {},
   },
   webgpu: async () => ({ status: "ok" }),
 };

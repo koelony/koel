@@ -21,7 +21,7 @@
     }
   },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["storage", "unlimitedStorage", "offscreen"],
+  "permissions": ["storage", "unlimitedStorage", "offscreen", "identity"],
   "host_permissions": ["https://demo.koelony.com/*"],
   "content_scripts": [
     {

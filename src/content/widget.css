@@ -2,8 +2,8 @@
  * Koel inside a WhatsApp voice message, in two shadow roots (WhatsApp's CSS stays out, ours in):
  * - the action ("轉文字", "轉緊文字…", "收埋", "再試") on the duration's line, in the duration's
  *   own size and grey;
- * - the transcript (or the error) below the whole audio row, at the bubble's width, in WhatsApp's
- *   message text, with equal insets left and right (set from measurements in widget.ts).
+ * - the transcript (or the error, or both) below the whole audio row, at the bubble's width, in
+ *   WhatsApp's message text, with equal insets left and right (set from measurements in widget.ts).
  * Fonts are inherited from WhatsApp; colours are read from the bubble (widget.ts, sample()) into
  * --koel-text and --koel-meta. Nothing here uses Koel's own palette.
  */
@@ -95,6 +95,16 @@ button.action:hover {
   color: var(--koel-meta, inherit);
   font-size: 12.5px;
   line-height: 19px;
+}
+
+/* Under a transcript that stopped part of the way: why, beside the copy button. */
+.copy + .error:not(:empty) {
+  margin-top: 4px;
+  padding-inline: 4px;
+}
+.copy:has(+ .error:not(:empty)) {
+  float: right;
+  margin-left: 8px;
 }
 
 /* The hidden attribute must win over the display values above (hence last, and doubled). */

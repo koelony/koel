@@ -17,22 +17,25 @@ import { isOn, loadSettings, onSettingsChange } from "../shared/settings";
 import { createAudioCapturer } from "./capture";
 import { createTranscriptionQueue, type QueuedWork } from "./transcription-queue";
 import { findVoiceMessages, messageIdOf, playButtonIn, SELECTORS } from "./whatsapp-dom";
-import { HOST_TAG, mountWidget, restoreWhatsApp } from "./widget";
+import { HOST_TAG, type InitialState, mountWidget, type Result, restoreWhatsApp } from "./widget";
 
 // ---------------- audio from the main world ----------------
 
 const captureAudio = createAudioCapturer(window);
 const queue = createTranscriptionQueue();
 
-type RunResult = TranscribeResult | { ok: false; error: "no-audio" };
 const MAX_CACHE = 200;
-const completed = new Map<string, string>();
-const inFlight = new Map<string, QueuedWork<RunResult>>();
+/** What each message shows: its transcript, or the text it got before it failed. */
+const completed = new Map<string, Pick<InitialState, "transcript" | "failure">>();
+const inFlight = new Map<string, QueuedWork<Result>>();
 const noAudio = { ok: false, error: "no-audio" } as const;
 
-function rememberTranscript(id: string, text: string): void {
+function rememberResult(id: string, res: Result): void {
+  // A retry can fail without any text; the message still shows what an earlier run got.
+  const text = res.ok ? res.text : res.partial || completed.get(id)?.failure?.partial;
+  if (!text) return;
   completed.delete(id);
-  completed.set(id, text);
+  completed.set(id, res.ok ? { transcript: text } : { failure: { ...res, partial: text } });
   if (completed.size > MAX_CACHE) {
     const oldest = completed.keys().next().value;
     if (oldest !== undefined) completed.delete(oldest);
@@ -41,8 +44,9 @@ function rememberTranscript(id: string, text: string): void {
 
 async function runTranscription(
   resolveButton: () => HTMLElement | null,
+  clickedAt: number,
   signal: AbortSignal,
-): Promise<RunResult> {
+): Promise<Result> {
   const button = resolveButton();
   if (signal.aborted) return noAudio;
   if (!button) {
@@ -84,6 +88,7 @@ async function runTranscription(
     type: "transcribe",
     pcm16: floatToPcm16Base64(wav),
     seconds: wav.length / TARGET_RATE,
+    clickedAt,
   }).catch((error: unknown) => {
     if (__KOEL_DEBUG__ && !signal.aborted) void reportDevError("whatsapp", "request-failed", error);
     throw error;
@@ -102,17 +107,18 @@ function transcribeFrom(
   msgId: string | null,
   resolveButton: () => HTMLElement | null,
   signal: AbortSignal,
-): Promise<RunResult> | QueuedWork<RunResult> {
+): Promise<Result> | QueuedWork<Result> {
   if (msgId) {
-    const cached = completed.get(msgId);
+    const cached = completed.get(msgId)?.transcript;
     if (cached) return Promise.resolve({ ok: true, text: cached, seconds: 0, backend: "cache" });
     const existing = inFlight.get(msgId);
     if (existing) return existing;
   }
-  const work: QueuedWork<RunResult> = queue(async () => {
+  const clickedAt = Date.now();
+  const work: QueuedWork<Result> = queue(async () => {
     try {
-      const res = await runTranscription(resolveButton, signal);
-      if (!signal.aborted && msgId && res.ok && res.text) rememberTranscript(msgId, res.text);
+      const res = await runTranscription(resolveButton, clickedAt, signal);
+      if (!signal.aborted && msgId) rememberResult(msgId, res);
       return res;
     } finally {
       if (msgId && inFlight.get(msgId) === work) inFlight.delete(msgId);
@@ -139,9 +145,7 @@ function decorate(scope: ParentNode, signal: AbortSignal): void {
       if (!message.isConnected || messageIdOf(message) !== msgId) return null;
       return playButtonIn(message);
     };
-    const initial = msgId
-      ? { transcript: completed.get(msgId), pending: inFlight.get(msgId) }
-      : undefined;
+    const initial = msgId ? { ...completed.get(msgId), pending: inFlight.get(msgId) } : undefined;
     mountWidget(
       { anchor, duration, meta },
       () => transcribeFrom(msgId, resolveButton, signal),

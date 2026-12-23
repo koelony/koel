@@ -6,7 +6,7 @@ body {
 }
 .shot {
   display: grid;
-  grid-template-columns: 500px 1fr;
+  grid-template: 100% / 500px 1fr;
   align-items: center;
   box-sizing: border-box;
   width: 1280px;
@@ -47,6 +47,11 @@ body {
 }
 .shot-art {
   justify-self: end;
+}
+/* The popup is taller than the image, so it runs off the bottom edge. */
+.shot-art:has(.popup) {
+  align-self: start;
+  margin-top: 88px;
 }
 
 /* A made-up chat. */

@@ -60,4 +60,14 @@
     color: var(--slate-deep);
     text-decoration-thickness: 0.16em;
   }
+  /* The words left. Chrome draws <meter> with these two parts. */
+  meter::-webkit-meter-bar {
+    border: 0;
+    border-radius: 999px;
+    background: var(--hair);
+  }
+  meter::-webkit-meter-optimum-value {
+    border-radius: 999px;
+    background: var(--slate);
+  }
 }

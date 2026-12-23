@@ -51,9 +51,19 @@ Unzip it, and load that folder in Chrome with **Load unpacked**, in a profile wi
       only use a saved copy.
 - [ ] Turning WhatsApp off in the popup removes the buttons.
 - [ ] Updating from the previous version keeps the model and settings.
+- [ ] Without an account, everything above works and nothing is sent to Koelony Cloud.
+
+The ZIP can't sign in, because an unpacked copy has its own extension ID. Try Koelony Cloud with
+`bun run build --debug`, which has the store's ID, in the same kind of profile:
+
+- [ ] Signing in shows the account and the same words left as Munia.
+- [ ] After **Use Koelony Cloud**, a short voice message and one over a minute turn into text, and the
+      words left go down in both apps.
+- [ ] With no words left, Koel and Munia both refuse Koelony Cloud, and this computer still works.
+- [ ] Signing out goes back to this computer.
 
 `bun run e2e` covers the popup, the download and a transcription in Chromium. It downloads the
-model (1.17 GB).
+model (1.17 GB). `bun run e2e:cloud` covers signing in and Koelony Cloud against local stand-ins.
 
 ## What `release check` refuses
 
@@ -64,5 +74,5 @@ CI runs `bun run release check` on every pull request. It fails when:
   until they accept, so it needs a decision. Then update `ACCESS` in `scripts/release.ts` and
   [`store/listing.md`](../store/listing.md);
 - the name or summary is too long for the store;
-- a license is missing, or the build has debug code or source maps. After updating a dependency
-  that ships in the extension, refresh `public/licenses/`.
+- a license is missing, or the build has debug code, source maps or a `key`, which the store
+  refuses. After updating a dependency that ships in the extension, refresh `public/licenses/`.
